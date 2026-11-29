@@ -4,6 +4,9 @@ let habilidadesData = [];
 let currentTab = 'home';
 const pokemonFilters = { region: '', type: '', order: 'number' };
 let abilityLetter = '';
+// Formas alternativas (Mega, Gigamax, regionales...): comparten número con su forma base
+let formParent = new Map();   // forma -> forma de la que deriva
+let formChildren = new Map(); // forma base -> [formas]
 
 // Datos de Créditos y Changelog (Fácil de editar aquí mismo)
 const infoExtra = {
@@ -12,6 +15,7 @@ const infoExtra = {
     { rol: "Equipo de la Database", nombre: "Fenix Academy Team", link: "#" }
   ],
   changelog: [
+    { version: "v2.2", fecha: "29 de Noviembre, 2026", cambios: ["Las formas Mega, Gigamax y regionales ya no aparecen en el catálogo principal: se consultan desde la ficha de su forma base.", "Las tarjetas indican cuántas formas tiene cada Pokémon y la búsqueda sigue encontrando todas."] },
     { version: "v2.1", fecha: "28 de Noviembre, 2026", cambios: ["Nuevo diseño unificado: navegación superior y estilo común en Pokémon, Objetos y Habilidades.", "Fichas de detalle con la misma estructura y un color de acento por sección.", "Se retiró el menú lateral; las regiones se filtran desde la propia Pokédex."] },
     { version: "v2.0", fecha: "12 de Agosto, 2026", cambios: ["Nueva portada con accesos directos a los catálogos y estado de desarrollo del proyecto.", "Filtros para la Pokédex por región, tipo y orden de consulta.", "Mejoras de accesibilidad y navegación: foco visible, cierre de fichas con Escape y diseño adaptable.", "Fichas de Pokémon y documentación del repositorio actualizadas para una consulta más clara."] },
     { version: "v1.9", fecha: "29 de Julio, 2026", cambios: ["Los archivos de datos adoptaron nombres de campos descriptivos.", "Se actualizaron las referencias internas para mantener la compatibilidad y facilitar el mantenimiento."] },
@@ -87,6 +91,43 @@ const hab = {
 };
 
 
+// Una entrada es forma alternativa si comparte número con otra y su nombre contiene
+// el nombre de esa otra (Mega Charizard X, Meowth Galar...). Así Starmie, que en los
+// datos comparte número con Staryu, sigue contando como Pokémon aparte.
+function buildFormMap() {
+  formParent = new Map();
+  formChildren = new Map();
+  const byNum = {};
+  pokemonData.forEach(p => { (byNum[pk.num(p)] ||= []).push(p); });
+  Object.values(byNum).forEach(group => {
+    if (group.length < 2) return;
+    group.forEach(p => {
+      const name = ' ' + pk.nombre(p) + ' ';
+      const parent = group
+        .filter(q => q !== p && name.includes(' ' + pk.nombre(q) + ' '))
+        .sort((a, b) => pk.nombre(a).length - pk.nombre(b).length)[0];
+      if (parent) formParent.set(p, parent);
+    });
+  });
+  formParent.forEach((_, p) => {
+    const root = getFormRoot(p);
+    if (!formChildren.has(root)) formChildren.set(root, []);
+    formChildren.get(root).push(p);
+  });
+}
+
+function getFormRoot(p) {
+  let root = p;
+  while (formParent.has(root)) root = formParent.get(root);
+  return root;
+}
+
+// Forma base primero, luego sus formas alternativas
+function getFormFamily(p) {
+  const root = getFormRoot(p);
+  return [root, ...(formChildren.get(root) || [])];
+}
+
 async function loadData() {
   try {
     const [pokemonRes, objetosRes, habilidadesRes] = await Promise.all([
@@ -102,6 +143,7 @@ async function loadData() {
     pokemonData = pokemonJson;
     objetosData = objetosJson;
     habilidadesData = habilidadesJson;
+    buildFormMap();
 
     // Contadores de la navegación
     document.getElementById('countPokemon').textContent = pokemonData.length;
@@ -157,8 +199,10 @@ function closeModal() {
 }
 
 function openModal() {
-  lastFocusedElement = document.activeElement;
+  if (modal.style.display !== 'block') lastFocusedElement = document.activeElement;
   modal.style.display = 'block';
+  modal.scrollTop = 0;
+  modalBody.scrollTop = 0;
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
   const modalTitle = modalBody.querySelector('h2');
@@ -239,9 +283,11 @@ function makePokemonCard(p) {
   const color2 = typeColors[type2] || color1;
   const total = getPokemonStatTotal(p);
   const pct = Math.min(100, Math.round(total / 720 * 100));
+  const nForms = (formChildren.get(p) || []).length;
   const num = String(pk.num(p) ?? '').padStart(3, '0');
   card.innerHTML = `
     <span class="card-number">No. ${num}</span>
+    ${nForms ? `<span class="card-forms">+${nForms} ${nForms === 1 ? 'forma' : 'formas'}</span>` : ''}
     <div class="card-stage">
       <img src="${pk.sprite(p)}" alt="${pk.nombre(p)}">
     </div>
@@ -267,9 +313,13 @@ function getPokemonStatTotal(p) {
 
 function renderPokemonCatalog() {
   const query = searchInput.value.toLowerCase().trim();
+  const mainList = pokemonData.filter(p => !formParent.has(p));
+  const formsTotal = pokemonData.length - mainList.length;
   const availableTypes = [...new Set(pokemonData.flatMap(p => [pk.tipo1(p), pk.tipo2(p)]).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'es'));
   let pokemons = pokemonData.filter(p => {
+    // Las formas se ven en la ficha de su forma base; solo aparecen aquí al buscar
+    if (formParent.has(p) && !query) return false;
     const matchesSearch = !query || Object.values(p).join(' ').toLowerCase().includes(query);
     const matchesRegion = !pokemonFilters.region || getRegion(pk.num(p)).nombre === pokemonFilters.region;
     const matchesType = !pokemonFilters.type || pk.tipo1(p) === pokemonFilters.type || pk.tipo2(p) === pokemonFilters.type;
@@ -282,14 +332,17 @@ function renderPokemonCatalog() {
   });
 
   const regionCounts = {};
-  pokemonData.forEach(p => { const r = getRegion(pk.num(p)).nombre; regionCounts[r] = (regionCounts[r] || 0) + 1; });
+  mainList.forEach(p => { const r = getRegion(pk.num(p)).nombre; regionCounts[r] = (regionCounts[r] || 0) + 1; });
+  const countText = query
+    ? `<strong>${pokemons.length}</strong> de ${pokemonData.length} registros, formas incluidas`
+    : `<strong>${pokemons.length}</strong> de ${mainList.length} Pokémon${formsTotal ? `, más ${formsTotal} formas en sus fichas` : ''}`;
 
   resultsDiv.innerHTML = `
     <section class="pokemon-catalog" aria-label="Pokédex">
       <div class="page-head">
         <div>
           <h2>Pokémon</h2>
-          <p class="page-count" aria-live="polite"><strong>${pokemons.length}</strong> de ${pokemonData.length} registros</p>
+          <p class="page-count" aria-live="polite">${countText}</p>
         </div>
         <div class="catalog-filters">
           <label>Tipo<select id="filterType"><option value="">Todos los tipos</option>${availableTypes.map(type => `<option value="${type}" ${pokemonFilters.type === type ? 'selected' : ''}>${type}</option>`).join('')}</select></label>
@@ -298,7 +351,7 @@ function renderPokemonCatalog() {
         </div>
       </div>
       <div class="dex-regions" role="group" aria-label="Filtrar por región">
-        <button type="button" class="dex-region ${!pokemonFilters.region ? 'active' : ''}" data-region="" style="--rc:#36e6ff">Todas <small>${pokemonData.length}</small></button>
+        <button type="button" class="dex-region ${!pokemonFilters.region ? 'active' : ''}" data-region="" style="--rc:#36e6ff">Todas <small>${mainList.length}</small></button>
         ${REGIONES.filter(r => r.inicio > 0).map(r => `
           <button type="button" class="dex-region ${pokemonFilters.region === r.nombre ? 'active' : ''}" data-region="${r.nombre}" style="--rc:${r.color}">${r.nombre} <small>${regionCounts[r.nombre] || 0}</small></button>
         `).join('')}
@@ -808,6 +861,18 @@ function showPokemonDetail(p) {
     pk.hoculta(p) ? abilityLink(pk.hoculta(p), ' <small>(Oculta)</small>', 'is-hidden') : ''
   ].filter(Boolean).join('');
 
+  const family = getFormFamily(p);
+  const formsHtml = family.length > 1 ? `
+        <section class="dex-panel dex-forms">
+          <h3 class="dex-panel-title">Formas</h3>
+          <div class="dex-form-list">
+            ${family.map(f => `
+              <button type="button" class="dex-form${f === p ? ' is-current' : ''}" ${f === p ? 'aria-current="true"' : ''} onclick="openPokemon('${jsArg(f.Mayus)}')">
+                <img src="${pk.sprite(f)}" alt="">${pk.nombre(f)}
+              </button>`).join('')}
+          </div>
+        </section>` : '';
+
   const html = `
     <div class="dex-sheet">
       <header class="sheet-head">
@@ -816,6 +881,7 @@ function showPokemonDetail(p) {
       </header>
 
       <div class="dex-screen">
+        ${formsHtml}
         <div class="dex-grid">
 
           <!-- Escáner -->
@@ -963,4 +1029,10 @@ function openHabilidad(nombre) {
 function openObjeto(nombre) {
   const o = objetosData.find(x => ob.nombre(x) && ob.nombre(x).toLowerCase() === nombre.toLowerCase());
   if (o) showObjectDetail(o);
+}
+
+// Función global para abrir otra forma desde la ficha de un Pokémon
+function openPokemon(mayus) {
+  const p = pokemonData.find(x => x.Mayus === mayus);
+  if (p) showPokemonDetail(p);
 }

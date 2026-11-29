@@ -343,6 +343,24 @@ select:focus { outline: none; border-color: var(--accent); }
 .codex-role-row strong { font-family: var(--font-mono); font-weight: 400; color: var(--rc); }
 .codex-role .codex-meter i { background: var(--rc); }
 
+/* Formas alternativas */
+.card-forms {
+  position: absolute; top: 10px; right: 10px; padding: 1px 8px; border-radius: 999px;
+  font-size: .7rem; font-weight: 700; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.dex-forms { margin-bottom: 18px; }
+.dex-form-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.dex-form {
+  display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px; border-radius: 8px;
+  background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text);
+  font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer;
+}
+.dex-form img { width: 32px; height: 32px; object-fit: contain; image-rendering: pixelated; }
+.dex-form:hover { border-color: var(--accent); }
+.dex-form.is-current { cursor: default; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+
 /* Pokémon portadores (objetos y habilidades) */
 .sheet-sign, .codex-sign {
   display: flex; align-items: center; justify-content: space-between;
