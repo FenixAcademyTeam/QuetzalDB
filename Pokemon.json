@@ -4959,7 +4959,7 @@
   {
     "Pokemon": "Starmie",
     "Mayus": "STARMIE",
-    "No": "0120",
+    "No": "0121",
     "IMG": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Tipos/Psiquico.png",
     "Type1": "Agua",
     "Type2": "Psiquico",
@@ -4988,7 +4988,7 @@
   {
     "Pokemon": "Mega Starmie",
     "Mayus": "MEGA_STARMIE",
-    "No": "0120",
+    "No": "0121",
     "IMG": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Tipos/Psiquico.png",
     "Type1": "Agua",
     "Type2": "Psiquico",
@@ -5013,7 +5013,7 @@
   {
     "Pokemon": "Mr. Mime",
     "Mayus": "MR._MIME",
-    "No": "0121",
+    "No": "0122",
     "IMG": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Tipos/Hada.png",
     "Type1": "Psiquico",
     "Type2": "Hada",
