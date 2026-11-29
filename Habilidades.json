@@ -562,5 +562,17 @@
   {
     "Habilidad": "Piel Dragontina",
     "Descripcion": "Cambia mov. Normal a Dragón."
+  },
+  {
+    "Habilidad": "Potencia",
+    "Descripcion": "Duplica el Ataque."
+  },
+  {
+    "Habilidad": "Herbivoro",
+    "Descripcion": "Sube Ataque con Planta."
+  },
+  {
+    "Habilidad": "Llovizna",
+    "Descripcion": "Provoca lluvia."
   }
 ]
