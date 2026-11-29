@@ -12,6 +12,7 @@ const infoExtra = {
     { rol: "Equipo de la Database", nombre: "Fenix Academy Team", link: "#" }
   ],
   changelog: [
+    { version: "v2.1", fecha: "28 de Noviembre, 2026", cambios: ["Nuevo diseño unificado: navegación superior y estilo común en Pokémon, Objetos y Habilidades.", "Fichas de detalle con la misma estructura y un color de acento por sección.", "Se retiró el menú lateral; las regiones se filtran desde la propia Pokédex."] },
     { version: "v2.0", fecha: "12 de Agosto, 2026", cambios: ["Nueva portada con accesos directos a los catálogos y estado de desarrollo del proyecto.", "Filtros para la Pokédex por región, tipo y orden de consulta.", "Mejoras de accesibilidad y navegación: foco visible, cierre de fichas con Escape y diseño adaptable.", "Fichas de Pokémon y documentación del repositorio actualizadas para una consulta más clara."] },
     { version: "v1.9", fecha: "29 de Julio, 2026", cambios: ["Los archivos de datos adoptaron nombres de campos descriptivos.", "Se actualizaron las referencias internas para mantener la compatibilidad y facilitar el mantenimiento."] },
     { version: "v1.8", fecha: "20 de Julio, 2026", cambios: ["Se añadieron áreas de encuentro a las fichas que ya cuentan con ese dato.", "El mapa de encuentro se muestra automáticamente solo cuando está documentado."] },
@@ -102,12 +103,11 @@ async function loadData() {
     objetosData = objetosJson;
     habilidadesData = habilidadesJson;
 
-    // Contadores del sidebar
-    document.getElementById('sideCountPokemon').textContent = pokemonData.length;
-    document.getElementById('sideCountObjetos').textContent = objetosData.length;
-    document.getElementById('sideCountHabilidades').textContent = habilidadesData.length;
+    // Contadores de la navegación
+    document.getElementById('countPokemon').textContent = pokemonData.length;
+    document.getElementById('countObjetos').textContent = objetosData.length;
+    document.getElementById('countHabilidades').textContent = habilidadesData.length;
 
-    buildRegionList();
     setNavVisibility('home');
     renderHome();
   } catch (e) {
@@ -121,84 +121,28 @@ const resultsDiv = document.getElementById('results');
 const modal = document.getElementById('detailModal');
 const modalBody = document.getElementById('modalBody');
 const closeBtn = document.querySelector('.close');
-const sidebar = document.getElementById('sidebar');
-const sidebarRegions = document.getElementById('sidebarRegions');
-const resultCountEl = document.getElementById('resultCount');
-const sidebarOverlay = document.getElementById('sidebarOverlay');
 let lastFocusedElement = null;
 
 function setNavVisibility(tab) {
-  // La tienda de objetos oculta el sidebar y usa su propio fondo
-  document.body.classList.toggle('shop-mode', tab === 'objetos');
-  // La Pokédex también oculta el sidebar y usa su propia carcasa
-  document.body.classList.toggle('dex-mode', tab === 'pokemon');
-  // El códice de habilidades también va sin sidebar y con fondo propio
-  document.body.classList.toggle('ability-mode', tab === 'habilidades');
+  // El acento de color de cada sección se define en CSS con body[data-tab]
+  document.body.dataset.tab = tab;
   if (tab !== 'habilidades') abilityLetter = '';
-  // Inicio y Créditos: sin sidebar, con el fondo del menú principal
-  document.body.classList.toggle('home-mode', tab === 'home');
-  document.body.classList.toggle('credits-mode', tab === 'creditos');
-  const hideSearch = (tab === 'home' || tab === 'creditos');
-  searchInput.style.display = hideSearch ? 'none' : 'block';
-  searchInput.parentElement.style.display = hideSearch ? 'none' : 'block';
-  if (resultCountEl) resultCountEl.style.display = hideSearch ? 'none' : 'block';
-  // Regiones solo visibles en Pokémon
-  if (sidebarRegions) {
-    sidebarRegions.classList.toggle('visible', tab === 'pokemon');
-  }
-  // Active side-nav
-  document.querySelectorAll('.side-nav').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.tab === tab);
+  // Inicio y Créditos no tienen buscador
+  searchInput.parentElement.hidden = (tab === 'home' || tab === 'creditos');
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    const active = btn.dataset.tab === tab;
+    btn.classList.toggle('active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
   });
-}
-
-function closeSidebarMobile() {
-  sidebar?.classList.remove('open');
-  sidebarOverlay?.classList.remove('visible');
-  if (sidebarOverlay) sidebarOverlay.hidden = true;
-  document.body.style.overflow = '';
-}
-
-function openSidebarMobile() {
-  sidebar?.classList.add('open');
-  sidebarOverlay?.classList.add('visible');
-  if (sidebarOverlay) sidebarOverlay.hidden = false;
-  document.body.style.overflow = 'hidden';
 }
 
 loadData();
 
-document.querySelectorAll('.side-nav').forEach(btn => {
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    currentTab = btn.dataset.tab;
-    searchInput.value = '';
-    setNavVisibility(currentTab);
-    renderCurrentTab();
-    closeSidebarMobile();
-  });
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => goToTab(btn.dataset.tab));
 });
-
-document.getElementById('shopBack')?.addEventListener('click', () => {
-  document.querySelector('.side-nav[data-tab="home"]')?.click();
-});
-
-document.getElementById('mobileMenuBtn')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  openSidebarMobile();
-});
-document.getElementById('sidebarToggle')?.addEventListener('click', (e) => {
-  e.stopPropagation();
-  closeSidebarMobile();
-});
-// Solo cerrar si el clic es realmente en el overlay, no en el sidebar
-sidebarOverlay?.addEventListener('click', (e) => {
-  if (e.target === sidebarOverlay) closeSidebarMobile();
-});
-// Impedir que clics dentro del sidebar cierren el menú
-sidebar?.addEventListener('click', (e) => {
-  e.stopPropagation();
-});
+document.getElementById('brandHome')?.addEventListener('click', () => goToTab('home'));
 
 searchInput.addEventListener('input', () => {
   const term = searchInput.value.toLowerCase().trim();
@@ -293,14 +237,12 @@ function makePokemonCard(p) {
   const type1 = pk.tipo1(p), type2 = pk.tipo2(p);
   const color1 = typeColors[type1] || '#5f8aa0';
   const color2 = typeColors[type2] || color1;
-  card.style.setProperty('--card-stripe', color1);
   const total = getPokemonStatTotal(p);
   const pct = Math.min(100, Math.round(total / 720 * 100));
   const num = String(pk.num(p) ?? '').padStart(3, '0');
   card.innerHTML = `
     <span class="card-number">No. ${num}</span>
     <div class="card-stage">
-      <span class="card-platform" aria-hidden="true"></span>
       <img src="${pk.sprite(p)}" alt="${pk.nombre(p)}">
     </div>
     <h3>${pk.nombre(p)}</h3>
@@ -339,19 +281,15 @@ function renderPokemonCatalog() {
     return (parseInt(pk.num(a)) || 0) - (parseInt(pk.num(b)) || 0);
   });
 
-  if (resultCountEl) resultCountEl.textContent = pokemons.length + ' resultados';
-
-  const pad = n => String(n).padStart(4, '0');
   const regionCounts = {};
   pokemonData.forEach(p => { const r = getRegion(pk.num(p)).nombre; regionCounts[r] = (regionCounts[r] || 0) + 1; });
 
   resultsDiv.innerHTML = `
     <section class="pokemon-catalog" aria-label="Pokédex">
-      <div class="catalog-toolbar">
-        <div class="dex-readout" aria-live="polite">
-          <span class="dex-readout-label">Registros</span>
-          <span class="dex-readout-num">${pad(pokemons.length)}</span>
-          <span class="dex-readout-total">/ ${pad(pokemonData.length)}</span>
+      <div class="page-head">
+        <div>
+          <h2>Pokémon</h2>
+          <p class="page-count" aria-live="polite"><strong>${pokemons.length}</strong> de ${pokemonData.length} registros</p>
         </div>
         <div class="catalog-filters">
           <label>Tipo<select id="filterType"><option value="">Todos los tipos</option>${availableTypes.map(type => `<option value="${type}" ${pokemonFilters.type === type ? 'selected' : ''}>${type}</option>`).join('')}</select></label>
@@ -374,13 +312,11 @@ function renderPokemonCatalog() {
   document.querySelectorAll('.dex-region').forEach(btn => {
     btn.addEventListener('click', () => {
       pokemonFilters.region = btn.dataset.region || '';
-      buildRegionList();
       renderPokemonCatalog();
     });
   });
   document.getElementById('resetPokemonFilters').addEventListener('click', () => {
     pokemonFilters.region = ''; pokemonFilters.type = ''; pokemonFilters.order = 'number'; searchInput.value = '';
-    buildRegionList();
     renderPokemonCatalog();
   });
   renderResults(pokemons, document.getElementById('pokemonResults'), Boolean(query || pokemonFilters.region || pokemonFilters.type || pokemonFilters.order !== 'number'));
@@ -452,9 +388,15 @@ function renderResults(pokemons, container = resultsDiv, showFlat = false) {
   });
 }
 
+function pageHead(title, shown, total, unit) {
+  const count = shown === total
+    ? `<strong>${total}</strong> ${unit}`
+    : `<strong>${shown}</strong> de ${total} ${unit}`;
+  return `<div class="page-head"><div><h2>${title}</h2><p class="page-count" aria-live="polite">${count}</p></div></div>`;
+}
+
 function renderObjects(objetos) {
-  resultsDiv.innerHTML = '';
-  if (resultCountEl) resultCountEl.textContent = objetos.length + ' resultados';
+  resultsDiv.innerHTML = pageHead('Objetos', objetos.length, objetosData.length, 'objetos');
 
   if (objetos.length === 0) {
     const empty = document.createElement('p');
@@ -479,7 +421,6 @@ function renderObjects(objetos) {
         <span class="shop-item-num">#${ob.num(o)}</span>
         <img src="${ob.sprite(o)}" alt="">
       </div>
-      <div class="shop-plank" aria-hidden="true"></div>
       <div class="shop-label">
         <h3>${ob.nombre(o)}</h3>
         ${desc ? `<p class="shop-desc">${desc}</p>` : ''}
@@ -549,15 +490,6 @@ function renderObjects(objetos) {
 }
 
 // ---------- Base de datos de habilidades (módulos) ----------
-const ABILITY_COLORS = ['#8b7bff', '#36e6ff', '#3dff8a', '#ff4fa3', '#ffb347', '#c6ff4f', '#4f9dff', '#e056fd'];
-
-// Color estable por habilidad (misma habilidad = mismo color siempre)
-function abilityColor(name) {
-  let hash = 0;
-  for (const ch of String(name)) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return ABILITY_COLORS[hash % ABILITY_COLORS.length];
-}
-
 // Inicial sin acentos para agrupar (Á → A)
 function abilityInitial(name) {
   const c = String(name || '?').trim().charAt(0).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
@@ -579,11 +511,8 @@ function getAbilityHolderCounts() {
   return counts;
 }
 
-const EMBLEM_ICON = '✦';
-
 function renderHabilidades(habilidades) {
   resultsDiv.innerHTML = '';
-  if (resultCountEl) resultCountEl.textContent = habilidades.length + ' resultados';
 
   const counts = getAbilityHolderCounts();
   const maxCount = Math.max(1, ...Object.values(counts));
@@ -596,17 +525,7 @@ function renderHabilidades(habilidades) {
   section.className = 'codex';
   section.setAttribute('aria-label', 'Habilidades');
   section.innerHTML = `
-    <div class="codex-head">
-      <span class="codex-emblem">${EMBLEM_ICON}</span>
-      <div>
-        <p class="codex-kicker-top">// Base de datos</p>
-        <h2>Habilidades</h2>
-      </div>
-      <div class="codex-readout" aria-live="polite">
-        <span>Módulos</span>
-        <strong>${String(habilidades.length).padStart(3, '0')}</strong>
-      </div>
-    </div>
+    ${pageHead('Habilidades', habilidades.length, habilidadesData.length, 'habilidades')}
     <nav class="codex-index" aria-label="Filtrar por inicial">
       <button type="button" class="codex-letter is-all ${!abilityLetter ? 'active' : ''}" data-letter="">Todas</button>
       ${letters.map(l => `<button type="button" class="codex-letter ${abilityLetter === l ? 'active' : ''}" data-letter="${l}">${l}</button>`).join('')}
@@ -651,17 +570,14 @@ function renderHabilidades(habilidades) {
       card.className = 'codex-card';
       card.tabIndex = 0;
       card.setAttribute('role', 'button');
-      card.style.setProperty('--ac', abilityColor(name));
       card.innerHTML = `
         <div class="codex-card-body">
-          <span class="codex-scan" aria-hidden="true"></span>
           <div class="codex-card-top">
             <div class="codex-medal" aria-hidden="true"><span>${abilityInitial(name)}</span></div>
             <div class="codex-card-id">
               <h3>${name}</h3>
               <span class="codex-code">${abilityCode(h)}</span>
             </div>
-            <i class="codex-led" aria-hidden="true"></i>
           </div>
           <p class="codex-desc">${hab.desc(h) || '-'}</p>
           <div class="codex-foot">
@@ -721,16 +637,12 @@ function showHabilidadDetail(h) {
           </div>`).join('')}
       </div>`;
 
-  const color = abilityColor(hab.nombre(h));
   const html = `
-    <div class="codex-sheet" style="--ac:${color};">
-      <div class="codex-hero">
-        <div class="codex-medal is-big" aria-hidden="true"><span>${abilityInitial(hab.nombre(h))}</span></div>
-        <div>
-          <p class="codex-kicker">Módulo de habilidad · ${abilityCode(h)}</p>
-          <h2>${hab.nombre(h)}</h2>
-        </div>
-      </div>
+    <div class="codex-sheet">
+      <header class="sheet-head">
+        <p class="sheet-kicker">Habilidad ${abilityCode(h)}</p>
+        <h2>${hab.nombre(h)}</h2>
+      </header>
 
       <div class="codex-body">
         <section class="codex-desc-panel">
@@ -764,41 +676,7 @@ function goToTab(tabName) {
   setNavVisibility(tabName);
   searchInput.value = '';
   renderCurrentTab();
-  closeSidebarMobile();
-}
-
-function buildRegionList() {
-  const list = document.getElementById('regionList');
-  if (!list) return;
-  // Contar por región
-  const counts = {};
-  REGIONES.forEach(r => { counts[r.nombre] = 0; });
-  pokemonData.forEach(p => {
-    const r = getRegion(pk.num(p));
-    counts[r.nombre] = (counts[r.nombre] || 0) + 1;
-  });
-  list.innerHTML = `
-    <button type="button" class="side-region-item ${!pokemonFilters.region ? 'active' : ''}" data-region="">
-      <span class="side-region-bar" style="background:#666"></span>
-      Todas
-      <span class="side-region-count">${pokemonData.length}</span>
-    </button>
-    ${REGIONES.filter(r => r.inicio > 0).map(r => `
-      <button type="button" class="side-region-item ${pokemonFilters.region === r.nombre ? 'active' : ''}" data-region="${r.nombre}">
-        <span class="side-region-bar" style="background:${r.color}"></span>
-        ${r.nombre}
-        <span class="side-region-count">${counts[r.nombre] || 0}</span>
-      </button>
-    `).join('')}
-  `;
-  list.querySelectorAll('.side-region-item').forEach(btn => {
-    btn.addEventListener('click', () => {
-      pokemonFilters.region = btn.dataset.region || '';
-      list.querySelectorAll('.side-region-item').forEach(b => b.classList.toggle('active', b === btn));
-      if (currentTab === 'pokemon') renderPokemonCatalog();
-      closeSidebarMobile();
-    });
-  });
+  window.scrollTo(0, 0);
 }
 
 function renderHome() {
@@ -806,80 +684,37 @@ function renderHome() {
   const RAYQUAZA = 'https://raw.githubusercontent.com/nellyama7w7/QuetzalSprites/main/PokemonSprites/RAYQUAZA.png';
   const PIKACHU = 'https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/PokemonSprites/PIKACHU.png';
   const POKEBALL = 'https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Objetos/POKE_BALL.png';
-  const nPokemon = pokemonData.length, nObjetos = objetosData.length, nHab = habilidadesData.length;
+
+  const portals = [
+    { tab: 'pokemon', cls: 'is-poke', title: 'Pokémon', unit: 'registros', n: pokemonData.length,
+      text: 'Tipos, estadísticas, habilidades, objetos y áreas de encuentro.',
+      art: `<img src="${PIKACHU}" alt="" width="96" height="96">` },
+    { tab: 'objetos', cls: 'is-item', title: 'Objetos', unit: 'objetos', n: objetosData.length,
+      text: 'Descripciones, precios y los Pokémon que pueden portarlos.',
+      art: `<img src="${POKEBALL}" alt="" width="64" height="64">` },
+    { tab: 'habilidades', cls: 'is-abil', title: 'Habilidades', unit: 'habilidades', n: habilidadesData.length,
+      text: 'Sus efectos y qué Pokémon tiene cada una.',
+      art: '<span class="portal-glyph" aria-hidden="true">✦</span>' }
+  ];
 
   resultsDiv.innerHTML = `
-    <section class="home-hub" aria-labelledby="homeTitle">
-
-      <header class="home-topbar">
-        <div class="home-brand"><img src="${RAYQUAZA}" alt="" width="34" height="34"><span>Quetzal DB</span></div>
-        <nav class="home-nav" aria-label="Secciones">
-          <button type="button" onclick="goToTab('pokemon')"><i style="background:#d4202f"></i>Pokémon</button>
-          <button type="button" onclick="goToTab('objetos')"><i style="background:#ffc928"></i>Objetos</button>
-          <button type="button" onclick="goToTab('habilidades')"><i style="background:#8b7bff"></i>Habilidades</button>
-          <button type="button" onclick="goToTab('creditos')"><i style="background:#8a93a6"></i>Créditos</button>
-        </nav>
-      </header>
-
+    <section class="home" aria-labelledby="homeTitle">
       <div class="home-hero">
-        <img class="home-hero-sprite" src="${RAYQUAZA}" alt="" width="150" height="150">
-        <p class="home-kicker">Guía de consulta · Fangame</p>
-        <h1 id="homeTitle">Pokémon <span>Quetzal</span> Database</h1>
-        <p class="home-lead">Todo lo que ya hemos documentado de Pokémon Quetzal, creado por la comunidad. Cada entrada se actualiza a medida que la investigación avanza.</p>
-        <ul class="home-stats">
-          <li style="--sc:#ff4a5c"><strong>${pad(nPokemon)}</strong><span>Pokémon</span></li>
-          <li style="--sc:#ffc928"><strong>${pad(nObjetos)}</strong><span>Objetos</span></li>
-          <li style="--sc:#8b7bff"><strong>${pad(nHab)}</strong><span>Habilidades</span></li>
-        </ul>
+        <img class="home-hero-sprite" src="${RAYQUAZA}" alt="" width="120" height="120">
+        <div>
+          <h1 id="homeTitle">Pokémon Quetzal Database</h1>
+          <p class="home-lead">Todo lo que la comunidad ha documentado de Pokémon Quetzal. Cada entrada se actualiza a medida que avanza la investigación.</p>
+        </div>
       </div>
 
-      <div class="home-portals">
-
-        <button type="button" class="portal is-dex" onclick="goToTab('pokemon')" aria-label="Explorar Pokémon">
-          <div class="portal-visual">
-            <div class="dex-lights" aria-hidden="true"><i class="dex-lens"></i><i class="led r"></i><i class="led y"></i><i class="led g"></i></div>
-            <div class="portal-screen">
-              <span class="portal-platform" aria-hidden="true"></span>
-              <img src="${PIKACHU}" alt="" width="104" height="104">
-            </div>
-          </div>
-          <div class="portal-info">
-            <span class="portal-label">Pokédex</span>
-            <h3>Pokémon</h3>
-            <p>Consulta tipos, estadísticas, habilidades, objetos y áreas registradas.</p>
-            <div class="portal-meta"><strong>${pad(nPokemon)}</strong><span>registros</span></div>
-            <span class="portal-cta">Explorar Pokémon <b aria-hidden="true">→</b></span>
-          </div>
-        </button>
-
-        <button type="button" class="portal is-shop" onclick="goToTab('objetos')" aria-label="Explorar objetos">
-          <div class="portal-visual">
-            <div class="portal-shelf-display"><img src="${POKEBALL}" alt="" width="96" height="96"></div>
-            <div class="portal-plank" aria-hidden="true"></div>
-          </div>
-          <div class="portal-info">
-            <span class="portal-label">Inventario</span>
-            <h3>Objetos</h3>
-            <p>Revisa descripciones, precios y los Pokémon que pueden portarlos.</p>
-            <div class="portal-meta"><i class="shop-coin" aria-hidden="true"></i><strong>${pad(nObjetos)}</strong><span>artículos</span></div>
-            <span class="portal-cta">Explorar objetos <b aria-hidden="true">→</b></span>
-          </div>
-        </button>
-
-        <button type="button" class="portal is-codex" onclick="goToTab('habilidades')" aria-label="Explorar habilidades">
-          <div class="portal-visual">
-            <div class="portal-medal" aria-hidden="true"><span>✦</span></div>
-            <span class="portal-code" aria-hidden="true">HAB-001 → HAB-${pad(nHab)}</span>
-          </div>
-          <div class="portal-info">
-            <span class="portal-label">Base de datos</span>
-            <h3>Habilidades</h3>
-            <p>Descubre sus efectos y qué Pokémon tienen cada habilidad disponible.</p>
-            <div class="portal-meta"><strong>${pad(nHab)}</strong><span>módulos</span></div>
-            <span class="portal-cta">Explorar habilidades <b aria-hidden="true">→</b></span>
-          </div>
-        </button>
-
+      <div class="portals">
+        ${portals.map(p => `
+        <button type="button" class="portal ${p.cls}" onclick="goToTab('${p.tab}')" aria-label="Explorar ${p.title}">
+          <div class="portal-art">${p.art}</div>
+          <h3>${p.title}</h3>
+          <p>${p.text}</p>
+          <div class="portal-count"><strong>${pad(p.n)}</strong> ${p.unit}</div>
+        </button>`).join('')}
       </div>
 
       <aside class="coverage-note"><span class="coverage-icon" aria-hidden="true">i</span><div><strong>Cobertura en progreso.</strong> Algunos campos aún pueden no estar documentados; preferimos mostrar solo información confirmada en el juego.</div></aside>
@@ -888,41 +723,34 @@ function renderHome() {
 }
 
 function renderCreditsAndChangelog() {
-  // Ocupa todo el ancho de la grid usando estilos inline sencillos y limpios
   resultsDiv.innerHTML = `
-    <div style="grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; margin-top: 20px;">
-      
-      <div class="card" style="text-align: left; cursor: default; height: fit-content;">
-        <h2 style="color: var(--green); margin-bottom: 20px; border-bottom: 2px solid rgba(0,200,83,0.2); padding-bottom: 8px;">Créditos del Proyecto</h2>
-        <div style="display: flex; flex-direction: column; gap: 16px;">
+    <div class="page-head">
+      <div>
+        <h2>Créditos</h2>
+        <p class="page-count">Equipo del proyecto e historial de cambios</p>
+      </div>
+    </div>
+    <div class="credits-grid">
+      <section class="panel">
+        <h3 class="panel-title">Créditos del proyecto</h3>
+        <dl class="credit-list">
           ${infoExtra.creditos.map(c => `
             <div>
-              <p style="font-size: 0.85em; color: #aaa; text-transform: uppercase; letter-spacing: 1px;">${c.rol}</p>
-              <p style="font-size: 1.1em; font-weight: 500; color: #fff;">
-                ${c.link !== '#' ? `<a href="${c.link}" target="_blank" style="color: #64dd17; text-decoration: none; border-bottom: 1px dashed;">${c.nombre}</a>` : c.nombre}
-              </p>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-
-      <div class="card" style="text-align: left; cursor: default;">
-        <h2 style="color: var(--green); margin-bottom: 20px; border-bottom: 2px solid rgba(0,200,83,0.2); padding-bottom: 8px;">Historial de Cambios</h2>
-        <div style="display: flex; flex-direction: column; gap: 24px;">
+              <dt>${c.rol}</dt>
+              <dd>${c.link !== '#' ? `<a href="${c.link}" target="_blank" rel="noopener">${c.nombre}</a>` : c.nombre}</dd>
+            </div>`).join('')}
+        </dl>
+      </section>
+      <section class="panel">
+        <h3 class="panel-title">Historial de cambios</h3>
+        <ol class="changelog">
           ${infoExtra.changelog.map(ch => `
-            <div style="border-left: 3px solid var(--green); padding-left: 15px;">
-              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px;">
-                <strong style="font-size: 1.2rem; color: #fff;">${ch.version}</strong>
-                <span style="font-size: 0.85em; color: #aaa;">${ch.fecha}</span>
-              </div>
-              <ul style="padding-left: 18px; color: #ced4da; font-size: 0.95em; display: flex; flex-direction: column; gap: 6px;">
-                ${ch.cambios.map(cambio => `<li>${cambio}</li>`).join('')}
-              </ul>
-            </div>
-          `).join('')}
-        </div>
-      </div>
-
+            <li>
+              <div class="log-head"><strong>${ch.version}</strong><span>${ch.fecha}</span></div>
+              <ul>${ch.cambios.map(cambio => `<li>${cambio}</li>`).join('')}</ul>
+            </li>`).join('')}
+        </ol>
+      </section>
     </div>
   `;
 }
@@ -936,7 +764,6 @@ function showPokemonDetail(p) {
     {name: "Def. Especial", value: pk.des(p), color: "#a7db8d"},
     {name: "Velocidad",     value: pk.vel(p), color: "#fa92b2"}
   ];
-  const accent = typeColors[pk.tipo1(p)] || '#36e6ff';
   const total = getPokemonStatTotal(p);
   const jsArg = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
@@ -982,12 +809,11 @@ function showPokemonDetail(p) {
   ].filter(Boolean).join('');
 
   const html = `
-    <div class="dex-sheet" style="--dex-accent:${accent};">
-      <div class="dex-top">
-        <div class="dex-lights" aria-hidden="true"><i class="dex-lens"></i><i class="led r"></i><i class="led y"></i><i class="led g"></i></div>
-        <span class="dex-top-title">Pokédex</span>
-        <span class="dex-top-sub">Registro de datos</span>
-      </div>
+    <div class="dex-sheet">
+      <header class="sheet-head">
+        <p class="sheet-kicker">Pokémon No. ${num}</p>
+        <h2>${pk.nombre(p)}</h2>
+      </header>
 
       <div class="dex-screen">
         <div class="dex-grid">
@@ -995,13 +821,9 @@ function showPokemonDetail(p) {
           <!-- Escáner -->
           <div class="dex-scanner">
             <div class="dex-stage">
-              <span class="dex-ring r1" aria-hidden="true"></span>
-              <span class="dex-ring r2" aria-hidden="true"></span>
-              <span class="dex-stage-tag">No. ${num}</span>
               <img src="${pk.sprite(p)}" alt="${pk.nombre(p)}" class="dex-sprite">
             </div>
             <div class="dex-id">
-              <h2>${pk.nombre(p)}</h2>
               ${pk.cat(p) ? `<p class="dex-cat">${pk.cat(p)}</p>` : ''}
               <div class="dex-types">${typeTag(tipo1, pk.tipo1img(p))}${typeTag(tipo2, pk.tipo2img(p))}</div>
             </div>
@@ -1080,7 +902,6 @@ function showObjectDetail(o) {
               onclick="closeModal(); setTimeout(()=>{ const found = pokemonData.find(x=>x.Mayus==='${p.Mayus}'); if(found) showPokemonDetail(found); }, 200);"
               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
               <div class="holder-display"><img src="${pk.sprite(p)}" alt=""></div>
-              <div class="shop-plank" aria-hidden="true"></div>
               <div class="holder-label">
                 <span class="holder-name">${pk.nombre(p)}</span>
                 <span class="holder-chip ${sl.cls}">${sl.txt}</span>
@@ -1092,10 +913,10 @@ function showObjectDetail(o) {
 
   const html = `
     <div class="shop-sheet">
-      <div class="sheet-header">
-        <span class="sheet-num">#${ob.num(o)}</span>
+      <header class="sheet-head">
+        <p class="sheet-kicker">Objeto No. ${ob.num(o)}</p>
         <h2>${ob.nombre(o)}</h2>
-      </div>
+      </header>
 
       <div class="sheet-body">
         <div class="sheet-grid">
@@ -1103,7 +924,6 @@ function showObjectDetail(o) {
           <!-- Vitrina con el objeto + precios -->
           <div class="sheet-shelf">
             <div class="sheet-display"><img src="${ob.sprite(o)}" alt="${ob.nombre(o)}"></div>
-            <div class="shop-plank" aria-hidden="true"></div>
             <div class="sheet-prices">
               <h3>Precios</h3>
               <p><i class="shop-coin" aria-hidden="true"></i><span class="sheet-price-label">Compra</span>
