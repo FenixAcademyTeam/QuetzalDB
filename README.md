@@ -24,15 +24,6 @@ Base de datos comunitaria para consultar información documentada de **Pokémon 
 └── Icono.png         # Icono del sitio
 ```
 
-## Actualizar la base
-
-1. Extrae y verifica la información dentro del juego.
-2. Añádela al JSON correspondiente manteniendo los nombres de campos existentes.
-3. Comprueba que el sitio carga correctamente desde un servidor local.
-4. Registra los cambios relevantes en el changelog de `script.js`.
-
-No se deben completar campos con suposiciones: la prioridad de la base es mantener datos confiables.
-
 ## Créditos
 
 - Juego: TenmaRH, creador de Pokémon Quetzal.
