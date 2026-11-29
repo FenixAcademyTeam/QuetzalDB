@@ -15,6 +15,7 @@ const infoExtra = {
     { rol: "Equipo de la Database", nombre: "Fenix Academy Team", link: "#" }
   ],
   changelog: [
+    { version: "v2.3", fecha: "29 de Noviembre, 2026", cambios: ["La ficha de Pokémon recupera el estilo Pokédex: pantalla con escáner, luces, barras de estadísticas segmentadas y brillo según el tipo."] },
     { version: "v2.2", fecha: "29 de Noviembre, 2026", cambios: ["Las formas Mega, Gigamax y regionales ya no aparecen en el catálogo principal: se consultan desde la ficha de su forma base.", "Las tarjetas indican cuántas formas tiene cada Pokémon y la búsqueda sigue encontrando todas."] },
     { version: "v2.1", fecha: "28 de Noviembre, 2026", cambios: ["Nuevo diseño unificado: navegación superior y estilo común en Pokémon, Objetos y Habilidades.", "Fichas de detalle con la misma estructura y un color de acento por sección.", "Se retiró el menú lateral; las regiones se filtran desde la propia Pokédex."] },
     { version: "v2.0", fecha: "12 de Agosto, 2026", cambios: ["Nueva portada con accesos directos a los catálogos y estado de desarrollo del proyecto.", "Filtros para la Pokédex por región, tipo y orden de consulta.", "Mejoras de accesibilidad y navegación: foco visible, cierre de fichas con Escape y diseño adaptable.", "Fichas de Pokémon y documentación del repositorio actualizadas para una consulta más clara."] },
@@ -854,6 +855,7 @@ function showPokemonDetail(p) {
     ? `<span class="dex-type" style="--tc:${typeColors[tipo] || '#5f8aa0'}">${img ? `<img src="${img}" width="16" height="16" alt="">` : ''}${tipo}</span>`
     : '';
   const num = String(pk.num(p) ?? '').padStart(3, '0');
+  const accent = typeColors[tipo1] || '#36e6ff';
 
   const habilidades = [
     pk.h1(p) ? abilityLink(pk.h1(p)) : '',
@@ -874,9 +876,9 @@ function showPokemonDetail(p) {
         </section>` : '';
 
   const html = `
-    <div class="dex-sheet">
+    <div class="dex-sheet" style="--dex-accent:${accent};">
       <header class="sheet-head">
-        <p class="sheet-kicker">Pokémon No. ${num}</p>
+        <p class="sheet-kicker"><span class="dex-lights" aria-hidden="true"><i class="dex-lens"></i><i class="led r"></i><i class="led y"></i><i class="led g"></i></span>Pokédex No. ${num}</p>
         <h2>${pk.nombre(p)}</h2>
       </header>
 
@@ -887,6 +889,8 @@ function showPokemonDetail(p) {
           <!-- Escáner -->
           <div class="dex-scanner">
             <div class="dex-stage">
+              <span class="dex-ring r1" aria-hidden="true"></span>
+              <span class="dex-ring r2" aria-hidden="true"></span>
               <img src="${pk.sprite(p)}" alt="${pk.nombre(p)}" class="dex-sprite">
             </div>
             <div class="dex-id">

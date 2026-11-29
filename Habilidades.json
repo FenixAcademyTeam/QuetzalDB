@@ -544,10 +544,6 @@
     "Descripcion": "Sube At.Esp. al debilitar."
   },
   {
-    "Habilidad": "Mandibula Dragon",
-    "Descripcion": "Potencia Dragon."
-  },
-  {
     "Habilidad": "Afortunado",
     "Descripcion": "Sube % golpes criticos."
   },
@@ -558,5 +554,13 @@
   {
     "Habilidad": "Mas",
     "Descripcion": "Sube At. Esp. con Menos."
+  },
+  {
+    "Habilidad": "Megasolar",
+    "Descripcion": "Ataques actúan bajo Sol."
+  },
+  {
+    "Habilidad": "Piel Dragontina",
+    "Descripcion": "Cambia mov. Normal a Dragón."
   }
 ]
