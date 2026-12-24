@@ -298,7 +298,6 @@ function makePokemonCard(p) {
       ${type1 ? `<span class="type-pill" style="--tc:${color1}">${type1}</span>` : ''}
       ${type2 ? `<span class="type-pill" style="--tc:${color2}">${type2}</span>` : ''}
     </div>
-    <div class="card-total"><span>Total</span><strong>${total}</strong></div>
   `;
   card.addEventListener('click', () => showPokemonDetail(p));
   card.addEventListener('keydown', e => {

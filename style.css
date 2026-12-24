@@ -602,3 +602,13 @@ body, .tab-count, .card-total strong { font-variant-numeric:tabular-nums; }
 .portal { border:0; border-radius:64px 18px 64px 18px; }
 @media (min-width:901px) { .portal:nth-child(2) { margin-top:36px; } .portal:nth-child(3) { margin-top:72px; } }
 @media (max-width:560px) { .object-category-grid { grid-template-columns:1fr; } .results-grid,.region-grid { gap:40px 12px; } }
+
+/* Ajustes de la tarjeta Pokémon */
+.pokemon-card { padding-bottom:16px; }
+.pokemon-card::before { top:-10px; right:auto; left:50%; transform:translateX(-50%); width:140px !important; height:140px !important; box-shadow:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--t1) 34%,transparent),transparent 70%); }
+.card-stage { order:0; }
+.pokemon-card .card-number { order:1; position:static; align-self:flex-start; font-size:.85rem; color:var(--muted); letter-spacing:0; }
+.pokemon-card h3 { order:2; margin-top:-6px; }
+.pokemon-card .types { order:3; }
+.pokemon-card .card-forms { order:4; position:static; align-self:flex-start; }
