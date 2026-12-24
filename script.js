@@ -285,7 +285,6 @@ function makePokemonCard(p) {
   const color1 = typeColors[type1] || '#5f8aa0';
   const color2 = typeColors[type2] || color1;
   const total = getPokemonStatTotal(p);
-  const pct = Math.min(100, Math.round(total / 720 * 100));
   const nForms = (formChildren.get(p) || []).length;
   const num = String(pk.num(p) ?? '').padStart(3, '0');
   card.innerHTML = `
@@ -300,7 +299,6 @@ function makePokemonCard(p) {
       ${type2 ? `<span class="type-pill" style="--tc:${color2}">${type2}</span>` : ''}
     </div>
     <div class="card-total"><span>Total</span><strong>${total}</strong></div>
-    <div class="card-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
   `;
   card.addEventListener('click', () => showPokemonDetail(p));
   card.addEventListener('keydown', e => {

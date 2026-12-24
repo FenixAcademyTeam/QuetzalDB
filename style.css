@@ -574,3 +574,31 @@ body, .tab-count, .card-total strong { font-variant-numeric:tabular-nums; }
 .dex-bar,.dex-bar i { height:8px; border-radius:99px; filter:none; }
 .dex-bar { overflow:hidden; background:rgba(255,255,255,.09); }
 .dex-bar i { background:var(--sc,var(--accent)); }
+
+/* ================== FORMAS LIBRES ================== */
+/* Pokémon: el sprite sobresale de una pieza asimétrica */
+.results-grid,.region-grid { gap:44px 16px; padding-top:30px; }
+.pokemon-card { overflow:visible; isolation:isolate; border:0; border-radius:56px 14px 56px 14px; padding:0 16px 16px; }
+.pokemon-card::before { content:''; display:block; position:absolute; z-index:-1; top:-18px; right:6px; width:112px !important; height:112px !important; border:0; border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--t1) 45%,transparent),transparent 68%); box-shadow:0 0 0 1px color-mix(in srgb,var(--t1) 45%,transparent); }
+.card-stage { place-items:end; height:118px; margin-top:-30px; }
+.card-stage img { transition:transform .2s; transform-origin:bottom; }
+.pokemon-card:hover .card-stage img,.pokemon-card:focus-visible .card-stage img { transform:scale(1.14) rotate(-3deg); }
+.card-number { position:absolute; left:18px; top:14px; font-size:1.15rem; }
+.card-forms { top:auto; bottom:14px; right:14px; }
+.card-total { justify-content:flex-start; gap:6px; }
+
+/* Objetos: cápsulas horizontales */
+.object-category-grid { grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); }
+.shop-item { flex-direction:row; align-items:center; gap:14px; border:0; border-radius:60px 18px 18px 60px; padding:10px 16px 10px 10px; }
+.shop-display { flex:0 0 84px; height:84px; border-radius:50%; background:radial-gradient(circle,color-mix(in srgb,var(--accent) 24%,var(--panel-2)),var(--panel-2) 70%); }
+.shop-label { min-width:0; }
+
+/* Habilidades: entradas abiertas, sin caja */
+.codex-card { background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 12%,transparent),transparent 75%); border:0; border-left:3px solid var(--accent); border-radius:0 40px 40px 0; }
+.codex-medal { border-radius:50% 50% 50% 6px; }
+
+/* Portada escalonada */
+.portal { border:0; border-radius:64px 18px 64px 18px; }
+@media (min-width:901px) { .portal:nth-child(2) { margin-top:36px; } .portal:nth-child(3) { margin-top:72px; } }
+@media (max-width:560px) { .object-category-grid { grid-template-columns:1fr; } .results-grid,.region-grid { gap:40px 12px; } }
