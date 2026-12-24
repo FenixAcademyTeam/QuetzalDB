@@ -820,22 +820,6 @@ function showPokemonDetail(p) {
   const total = getPokemonStatTotal(p);
   const jsArg = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
-  const statsHtml = stats.map(stat => {
-    const value = parseInt(stat.value) || 0;
-    const percent = Math.min(100, (value / 255) * 100);
-    return `
-      <div class="dex-stat">
-        <span class="dex-stat-name">${stat.name}</span>
-        <div class="dex-bar"><i style="width:${percent}%;--sc:${stat.color};"></i></div>
-        <strong>${value}</strong>
-      </div>`;
-  }).join('') + `
-      <div class="dex-stat is-total">
-        <span class="dex-stat-name">Total</span>
-        <div class="dex-bar"><i style="width:${Math.min(100, total / 720 * 100)}%;--sc:#ffd24a;"></i></div>
-        <strong>${total}</strong>
-      </div>`;
-
   const obj1name = pk.obj1(p);
   const obj2name = pk.obj2(p);
   const obj1data = obj1name ? objetosData.find(o => ob.nombre(o) && ob.nombre(o).toLowerCase() === obj1name.toLowerCase()) : null;
@@ -874,60 +858,58 @@ function showPokemonDetail(p) {
           </div>
         </section>` : '';
 
+  // Hexágono de estadísticas (orden horario desde arriba)
+  const orden = [0, 1, 2, 5, 4, 3];
+  const punto = (k, r) => {
+    const ang = Math.PI / 3 * k - Math.PI / 2;
+    return [160 + r * Math.cos(ang), 140 + r * Math.sin(ang)];
+  };
+  const poligono = radio => orden.map((s, k) => punto(k, radio(s)).join(',')).join(' ');
+  const valor = s => parseInt(stats[s].value) || 0;
+  const radar = `
+    <svg class="dex-radar" viewBox="0 0 320 280" role="img" aria-label="${stats.map(s => `${s.name} ${s.value}`).join(', ')}">
+      ${[30, 60, 90].map(r => `<polygon class="ring" points="${poligono(() => r)}"/>`).join('')}
+      <polygon class="shape" points="${poligono(s => Math.max(6, Math.min(1, valor(s) / 180) * 90))}"/>
+      ${orden.map((s, k) => {
+        const [x, y] = punto(k, 116);
+        return `<text x="${x}" y="${y}">${stats[s].name}<tspan x="${x}" dy="17">${valor(s)}</tspan></text>`;
+      }).join('')}
+    </svg>`;
+
   const html = `
-    <div class="dex-sheet" style="--dex-accent:${accent};">
-      <header class="sheet-head">
-        <p class="sheet-kicker"><span class="dex-lights" aria-hidden="true"><i class="dex-lens"></i><i class="led r"></i><i class="led y"></i><i class="led g"></i></span>Pokédex No. ${num}</p>
-        <h2>${pk.nombre(p)}</h2>
+    <div class="dex-sheet" style="--dex-accent:${accent};--t2:${typeColors[tipo2] || accent};">
+      <header class="dex-hero">
+        <span class="dex-bignum" aria-hidden="true">${num}</span>
+        <div class="dex-hero-info">
+          <p>No. ${num}${pk.cat(p) ? ` · ${pk.cat(p)}` : ''}</p>
+          <h2 id="modalTitle">${pk.nombre(p)}</h2>
+          <div class="dex-types">${typeTag(tipo1, pk.tipo1img(p))}${typeTag(tipo2, pk.tipo2img(p))}</div>
+          <dl><div><dt>Altura</dt><dd>${pk.alt(p) || '-'}</dd></div><div><dt>Peso</dt><dd>${pk.peso(p) || '-'}</dd></div></dl>
+        </div>
+        <img src="${pk.sprite(p)}" alt="${pk.nombre(p)}" class="dex-hero-sprite">
       </header>
 
       <div class="dex-screen">
         ${formsHtml}
-        <div class="dex-grid">
-
-          <!-- Escáner -->
-          <div class="dex-scanner">
-            <div class="dex-stage">
-              <span class="dex-ring r1" aria-hidden="true"></span>
-              <span class="dex-ring r2" aria-hidden="true"></span>
-              <img src="${pk.sprite(p)}" alt="${pk.nombre(p)}" class="dex-sprite">
-            </div>
-            <div class="dex-id">
-              ${pk.cat(p) ? `<p class="dex-cat">${pk.cat(p)}</p>` : ''}
-              <div class="dex-types">${typeTag(tipo1, pk.tipo1img(p))}${typeTag(tipo2, pk.tipo2img(p))}</div>
-            </div>
-            <div class="dex-readouts">
-              <div><span>Altura</span><strong>${pk.alt(p) || '-'}</strong></div>
-              <div><span>Peso</span><strong>${pk.peso(p) || '-'}</strong></div>
-            </div>
-          </div>
-
-          <!-- Datos -->
-          <div class="dex-data">
-            ${pk.desc(p) ? `
-            <section class="dex-panel dex-entry">
-              <h3 class="dex-panel-title">Entrada</h3>
-              <p>${pk.desc(p)}</p>
-            </section>` : ''}
-
-            <section class="dex-panel">
-              <h3 class="dex-panel-title">Estadísticas base</h3>
-              <div class="dex-stats">${statsHtml}</div>
-            </section>
-
-            <section class="dex-panel">
-              <h3 class="dex-panel-title">Datos</h3>
-              <div class="dex-cells">
-                <div><span>Captura</span><strong>${pk.cap(p) || '-'}</strong></div>
-                <div><span>Crecimiento</span><strong>${pk.crec(p) || '-'}</strong></div>
-                <div><span>Grupo huevo</span><strong>${pk.eclo1(p) || '-'}${pk.eclo2(p) ? ` / ${pk.eclo2(p)}` : ''}</strong></div>
-                <div class="wide"><span>Habilidades</span><div class="dex-links">${habilidades || '<strong>-</strong>'}</div></div>
-                ${obj1name ? `<div class="wide"><span>Objetos</span><div class="dex-links">${renderItemLink(obj1name, obj1data)}${obj2name ? `<em class="dex-sep">/</em>${renderItemLink(obj2name, obj2data)}` : ''}</div></div>` : ''}
-              </div>
-            </section>
-          </div>
+        ${pk.desc(p) ? `<p class="dex-quote">${pk.desc(p)}</p>` : ''}
+        <div class="dex-duo">
+          <section class="dex-stats-box">
+            <h3 class="dex-panel-title">Estadísticas base</h3>
+            ${radar}
+            <p class="dex-total"><strong>${total}</strong> total</p>
+          </section>
+          <section class="dex-facts">
+            <h3 class="dex-panel-title">Habilidades</h3>
+            <div class="dex-links">${habilidades || '-'}</div>
+            ${obj1name ? `<h3 class="dex-panel-title">Objetos</h3><div class="dex-links">${renderItemLink(obj1name, obj1data)}${obj2name ? renderItemLink(obj2name, obj2data) : ''}</div>` : ''}
+            <h3 class="dex-panel-title">Crianza y captura</h3>
+            <dl>
+              <div><dt>Captura</dt><dd>${pk.cap(p) || '-'}</dd></div>
+              <div><dt>Crecimiento</dt><dd>${pk.crec(p) || '-'}</dd></div>
+              <div><dt>Grupo huevo</dt><dd>${pk.eclo1(p) || '-'}${pk.eclo2(p) ? ` / ${pk.eclo2(p)}` : ''}</dd></div>
+            </dl>
+          </section>
         </div>
-
         ${pk.area(p) ? `
         <section class="dex-panel dex-area">
           <h3 class="dex-panel-title">Área de encuentro</h3>

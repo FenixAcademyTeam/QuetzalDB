@@ -612,3 +612,28 @@ body, .tab-count, .card-total strong { font-variant-numeric:tabular-nums; }
 .pokemon-card h3 { order:2; margin-top:-6px; }
 .pokemon-card .types { order:3; }
 .pokemon-card .card-forms { order:4; position:static; align-self:flex-start; }
+
+/* ================== FICHA POKÉMON ================== */
+.dex-hero { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:290px; padding:36px 28px 44px;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--dex-accent) 62%,#0c0f14),color-mix(in srgb,var(--t2) 38%,#0c0f14));
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 34px),0 100%); }
+.dex-bignum { position:absolute; right:-6px; bottom:6px; font:800 clamp(7rem,24vw,14rem)/1 var(--font-tech); color:rgba(255,255,255,.1); }
+.dex-hero-info { position:relative; z-index:1; min-width:0; color:#fff; }
+.dex-hero-info h2 { font:800 clamp(1.8rem,6vw,3.2rem)/1.05 var(--font-tech); margin:4px 0 12px; overflow-wrap:anywhere; }
+.dex-hero-info dl { display:flex; gap:24px; margin-top:16px; }
+.dex-hero-info dt,.dex-facts dt { font-size:.75rem; opacity:.75; }
+.dex-hero-info dd,.dex-facts dd { margin:0; font-weight:700; }
+.dex-hero-sprite { position:relative; width:min(44%,260px); aspect-ratio:1; object-fit:contain; filter:drop-shadow(0 16px 10px rgba(0,0,0,.45)); }
+.dex-quote { font-size:1.1rem; line-height:1.6; border-left:4px solid var(--dex-accent); padding-left:16px; margin-bottom:24px; }
+.dex-duo { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:28px; }
+.dex-radar { display:block; width:100%; max-width:360px; margin:auto; overflow:visible; }
+.dex-radar .ring { fill:none; stroke:var(--line-strong); }
+.dex-radar .shape { fill:color-mix(in srgb,var(--dex-accent) 45%,transparent); stroke:var(--dex-accent); stroke-width:3; stroke-linejoin:round; }
+.dex-radar text { fill:var(--muted); font-size:11px; text-anchor:middle; }
+.dex-radar tspan { fill:var(--text); font-size:16px; font-weight:700; }
+.dex-total { text-align:center; color:var(--muted); }
+.dex-total strong { font-size:1.6rem; color:var(--text); }
+.dex-facts .dex-panel-title { margin:0 0 10px; }
+.dex-facts .dex-links { margin-bottom:22px; }
+.dex-facts dl { display:flex; flex-wrap:wrap; gap:14px 28px; }
+@media (max-width:560px) { .dex-hero { flex-direction:column-reverse; align-items:flex-start; padding:40px 20px 48px; } .dex-hero-sprite { width:70%; align-self:center; } }
