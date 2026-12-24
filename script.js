@@ -15,7 +15,6 @@ const infoExtra = {
     { rol: "Equipo de la Database", nombre: "Fenix Academy Team", link: "#" }
   ],
   changelog: [
-    { version: "v2.4", fecha: "24 de Diciembre, 2026", cambios: ["Rendimiento: las listas se dibujan por bloques mientras se hace scroll, así que el tiempo de carga ya no crece con el número de registros (preparado para las 1025 entradas de Pokémon).", "Imágenes con carga diferida, buscador con índice y pausa al escribir, y búsqueda sin distinguir tildes.", "Objetos estrena vista de lista compacta (por defecto) con opción de tarjetas."] },
     { version: "v2.3", fecha: "29 de Noviembre, 2026", cambios: ["La ficha de Pokémon recupera el estilo Pokédex: pantalla con escáner, luces, barras de estadísticas segmentadas y brillo según el tipo."] },
     { version: "v2.2", fecha: "29 de Noviembre, 2026", cambios: ["Las formas Mega, Gigamax y regionales ya no aparecen en el catálogo principal: se consultan desde la ficha de su forma base.", "Las tarjetas indican cuántas formas tiene cada Pokémon y la búsqueda sigue encontrando todas."] },
     { version: "v2.1", fecha: "28 de Noviembre, 2026", cambios: ["Nuevo diseño unificado: navegación superior y estilo común en Pokémon, Objetos y Habilidades.", "Fichas de detalle con la misma estructura y un color de acento por sección.", "Se retiró el menú lateral; las regiones se filtran desde la propia Pokédex."] },
@@ -146,7 +145,6 @@ async function loadData() {
     objetosData = objetosJson;
     habilidadesData = habilidadesJson;
     buildFormMap();
-    buildIndexes();
 
     // Contadores de la navegación
     document.getElementById('countPokemon').textContent = pokemonData.length;
@@ -189,161 +187,10 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 document.getElementById('brandHome')?.addEventListener('click', () => goToTab('home'));
 
-// =====================================================================
-// Búsqueda, índices y motor de listas
-// Pensado para crecer: el coste de pintar una lista depende de lo que se ve
-// en pantalla, no del número total de registros.
-// =====================================================================
-const CHUNK = 60; // tarjetas o filas que se dibujan cada vez que se acerca el final
-
-// Texto sin tildes ni mayúsculas, para buscar "pokemon" y encontrar "Pokémon"
-const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const attr = s => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-
-let pokemonIndex = new Map();   // Pokémon -> posición en pokemonData
-let objetoIndex = new Map();
-let habilidadIndex = new Map();
-let searchText = new Map();     // registro -> texto normalizado de búsqueda
-let mainPokemon = [];           // Pokémon que no son formas alternativas
-let allTypes = [];
-let abilityCountsCache = null;
-
-// Se calcula una sola vez al cargar los datos, no en cada pulsación de tecla
-function buildIndexes() {
-  pokemonIndex = new Map(); objetoIndex = new Map(); habilidadIndex = new Map(); searchText = new Map();
-  abilityCountsCache = null;
-  pokemonData.forEach((p, i) => {
-    pokemonIndex.set(p, i);
-    searchText.set(p, norm([pk.nombre(p), pk.num(p), pk.tipo1(p), pk.tipo2(p), pk.cat(p), pk.h1(p), pk.h2(p),
-      pk.hoculta(p), pk.obj1(p), pk.obj2(p), pk.eclo1(p), pk.eclo2(p), pk.desc(p)].filter(Boolean).join(' ')));
-  });
-  objetosData.forEach((o, i) => {
-    objetoIndex.set(o, i);
-    searchText.set(o, norm([ob.num(o), ob.nombre(o), ob.desc(o), ob.compra(o), ob.venta(o)].filter(Boolean).join(' ')));
-  });
-  habilidadesData.forEach((h, i) => {
-    habilidadIndex.set(h, i);
-    searchText.set(h, norm(hab.nombre(h) + ' ' + hab.desc(h)));
-  });
-  mainPokemon = pokemonData.filter(p => !formParent.has(p));
-  allTypes = [...new Set(pokemonData.flatMap(p => [pk.tipo1(p), pk.tipo2(p)]).filter(Boolean))]
-    .sort((a, b) => a.localeCompare(b, 'es'));
-}
-
-// Pequeña pausa al escribir: no se redibuja en cada tecla
-let searchTimer;
 searchInput.addEventListener('input', () => {
-  clearTimeout(searchTimer);
-  searchTimer = setTimeout(() => filterCurrentTab(searchInput.value.toLowerCase().trim()), 150);
+  const term = searchInput.value.toLowerCase().trim();
+  filterCurrentTab(term);
 });
-
-// Un solo listener para todas las tarjetas, filas y cabeceras de grupo
-function openItem(el) {
-  const [kind, idx] = el.dataset.item.split(':');
-  if (kind === 'p') showPokemonDetail(pokemonData[idx]);
-  else if (kind === 'o') showObjectDetail(objetosData[idx]);
-  else if (kind === 'h') showHabilidadDetail(habilidadesData[idx]);
-}
-
-function toggleGroup(header) {
-  const open = header.getAttribute('aria-expanded') !== 'false';
-  header.setAttribute('aria-expanded', String(!open));
-  const chevron = header.querySelector('.region-chevron, .object-category-chevron');
-  if (chevron) chevron.textContent = open ? '▸' : '▾';
-  if (header.nextElementSibling) header.nextElementSibling.style.display = open ? 'none' : '';
-}
-
-resultsDiv.addEventListener('click', e => {
-  const toggle = e.target.closest('[data-toggle]');
-  if (toggle) return toggleGroup(toggle);
-  const view = e.target.closest('[data-view]');
-  if (view) return setObjectView(view.dataset.view);
-  const item = e.target.closest('[data-item]');
-  if (item) openItem(item);
-});
-resultsDiv.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' && e.key !== ' ') return;
-  const el = e.target.closest('[data-item], [data-toggle]');
-  // Los <button> ya responden solos a Enter y Espacio
-  if (!el || el !== e.target || el.tagName === 'BUTTON') return;
-  e.preventDefault();
-  el.click();
-});
-
-// Si un sprite no carga, se muestra un marcador en lugar del icono roto
-const IMG_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="22" rx="5" fill="none" stroke="#5f6c84" stroke-width="2" stroke-dasharray="3 3"/><text x="16" y="21" text-anchor="middle" font-size="13" font-family="sans-serif" fill="#5f6c84">?</text></svg>');
-document.addEventListener('error', e => {
-  const img = e.target;
-  if (img.tagName !== 'IMG' || img.dataset.failed || img.hasAttribute('onerror')) return;
-  img.dataset.failed = '1';
-  img.src = IMG_FALLBACK;
-}, true);
-
-// Dibuja grupos de elementos por bloques. Se añade el siguiente bloque cuando el
-// final de la lista se acerca a la pantalla. groups: [{ headHtml?, gridClass, items }]
-let listDisposers = [];
-function disposeLists() {
-  listDisposers.forEach(fn => fn());
-  listDisposers = [];
-}
-
-function mountGroups(container, groups, itemHtml, chunk = CHUNK) {
-  disposeLists();
-  let gi = 0, ii = 0, grid = null;
-  const sentinel = document.createElement('div');
-  sentinel.className = 'list-sentinel';
-  sentinel.setAttribute('aria-hidden', 'true');
-  container.appendChild(sentinel);
-  const done = () => gi >= groups.length;
-
-  function addChunk() {
-    let budget = chunk;
-    while (budget > 0 && !done()) {
-      const g = groups[gi];
-      if (!grid) {
-        sentinel.insertAdjacentHTML('beforebegin', (g.headHtml || '') + `<div class="${g.gridClass}"></div>`);
-        grid = sentinel.previousElementSibling;
-      }
-      const slice = g.items.slice(ii, ii + budget);
-      grid.insertAdjacentHTML('beforeend', slice.map(it => itemHtml(it)).join(''));
-      ii += slice.length;
-      budget -= slice.length;
-      if (ii >= g.items.length) { gi++; ii = 0; grid = null; }
-    }
-  }
-
-  addChunk();
-  if (done()) { sentinel.remove(); return; }
-  if (!('IntersectionObserver' in window)) {
-    while (!done()) addChunk();
-    sentinel.remove();
-    return;
-  }
-  const io = new IntersectionObserver(entries => {
-    if (!entries[0].isIntersecting) return;
-    addChunk();
-    if (done()) { io.disconnect(); sentinel.remove(); return; }
-    io.unobserve(sentinel);   // se vuelve a evaluar por si el final sigue a la vista
-    io.observe(sentinel);
-  }, { rootMargin: '900px 0px' });
-  io.observe(sentinel);
-  listDisposers.push(() => io.disconnect());
-}
-
-// Vista de Objetos: lista compacta (por defecto) o tarjetas
-let objectView = 'list';
-try {
-  const saved = localStorage.getItem('quetzal.objectView');
-  if (saved === 'list' || saved === 'cards') objectView = saved;
-} catch (_) { /* el navegador puede bloquear el almacenamiento */ }
-
-function setObjectView(view) {
-  if (view !== 'list' && view !== 'cards') return;
-  objectView = view;
-  try { localStorage.setItem('quetzal.objectView', view); } catch (_) {}
-  filterCurrentTab(searchInput.value.toLowerCase().trim());
-}
 
 function closeModal() {
   modal.style.display = 'none';
@@ -373,7 +220,6 @@ window.addEventListener('keydown', e => {
 });
 
 function renderCurrentTab() {
-  disposeLists();
   if (currentTab === 'home') renderHome();
   else if (currentTab === 'pokemon') renderPokemonCatalog();
   else if (currentTab === 'objetos') renderObjects(objetosData);
@@ -383,13 +229,15 @@ function renderCurrentTab() {
 
 function filterCurrentTab(term) {
   if (!term) return renderCurrentTab();
-  const q = norm(term);
+  
   if (currentTab === 'pokemon') {
     renderPokemonCatalog();
   } else if (currentTab === 'objetos') {
-    renderObjects(objetosData.filter(o => searchText.get(o).includes(q)));
+    const filtered = objetosData.filter(o => Object.values(o).join(' ').toLowerCase().includes(term));
+    renderObjects(filtered);
   } else if (currentTab === 'habilidades') {
-    renderHabilidades(habilidadesData.filter(h => searchText.get(h).includes(q)));
+    const filtered = habilidadesData.filter(h => (hab.nombre(h) + ' ' + hab.desc(h)).toLowerCase().includes(term));
+    renderHabilidades(filtered);
   }
 }
 
@@ -426,29 +274,36 @@ function getRegion(numStr) {
   return REGIONES.find(r => r.inicio > 0 && n >= r.inicio && n <= r.fin) || REGIONES[REGIONES.length - 1];
 }
 
-function pokemonCardHtml(p) {
+function makePokemonCard(p) {
+  const card = document.createElement('div');
+  card.className = 'card pokemon-card';
+  card.style.setProperty('--t1', typeColors[pk.tipo1(p)] || '#5f8aa0');
+  card.style.setProperty('--t2', typeColors[pk.tipo2(p)] || typeColors[pk.tipo1(p)] || '#5f8aa0');
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
   const type1 = pk.tipo1(p), type2 = pk.tipo2(p);
   const color1 = typeColors[type1] || '#5f8aa0';
   const color2 = typeColors[type2] || color1;
   const total = getPokemonStatTotal(p);
-  const pct = Math.min(100, Math.round(total / 720 * 100));
   const nForms = (formChildren.get(p) || []).length;
   const num = String(pk.num(p) ?? '').padStart(3, '0');
-  return `
-    <div class="card pokemon-card" role="button" tabindex="0" data-item="p:${pokemonIndex.get(p)}">
-      <span class="card-number">No. ${num}</span>
-      ${nForms ? `<span class="card-forms">+${nForms} ${nForms === 1 ? 'forma' : 'formas'}</span>` : ''}
-      <div class="card-stage">
-        <img src="${pk.sprite(p)}" alt="${attr(pk.nombre(p))}" loading="lazy" decoding="async">
-      </div>
-      <h3>${pk.nombre(p)}</h3>
-      <div class="types">
-        ${type1 ? `<span class="type-pill" style="--tc:${color1}">${type1}</span>` : ''}
-        ${type2 ? `<span class="type-pill" style="--tc:${color2}">${type2}</span>` : ''}
-      </div>
-      <div class="card-total"><span>Total</span><strong>${total}</strong></div>
-      <div class="card-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
-    </div>`;
+  card.innerHTML = `
+    <span class="card-number">No. ${num}</span>
+    ${nForms ? `<span class="card-forms">+${nForms} ${nForms === 1 ? 'forma' : 'formas'}</span>` : ''}
+    <div class="card-stage">
+      <img src="${pk.sprite(p)}" alt="${pk.nombre(p)}">
+    </div>
+    <h3>${pk.nombre(p)}</h3>
+    <div class="types">
+      ${type1 ? `<span class="type-pill" style="--tc:${color1}">${type1}</span>` : ''}
+      ${type2 ? `<span class="type-pill" style="--tc:${color2}">${type2}</span>` : ''}
+    </div>
+  `;
+  card.addEventListener('click', () => showPokemonDetail(p));
+  card.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showPokemonDetail(p); }
+  });
+  return card;
 }
 
 function getPokemonStatTotal(p) {
@@ -458,14 +313,14 @@ function getPokemonStatTotal(p) {
 
 function renderPokemonCatalog() {
   const query = searchInput.value.toLowerCase().trim();
-  const qn = norm(query);
-  const mainList = mainPokemon;
+  const mainList = pokemonData.filter(p => !formParent.has(p));
   const formsTotal = pokemonData.length - mainList.length;
-  const availableTypes = allTypes;
+  const availableTypes = [...new Set(pokemonData.flatMap(p => [pk.tipo1(p), pk.tipo2(p)]).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'es'));
   let pokemons = pokemonData.filter(p => {
     // Las formas se ven en la ficha de su forma base; solo aparecen aquí al buscar
     if (formParent.has(p) && !query) return false;
-    const matchesSearch = !qn || searchText.get(p).includes(qn);
+    const matchesSearch = !query || Object.values(p).join(' ').toLowerCase().includes(query);
     const matchesRegion = !pokemonFilters.region || getRegion(pk.num(p)).nombre === pokemonFilters.region;
     const matchesType = !pokemonFilters.type || pk.tipo1(p) === pokemonFilters.type || pk.tipo2(p) === pokemonFilters.type;
     return matchesSearch && matchesRegion && matchesType;
@@ -528,10 +383,18 @@ function renderResults(pokemons, container = resultsDiv, showFlat = false) {
   }
 
   // Si hay búsqueda activa o pocos resultados, mostrar sin agrupar
-  if (showFlat || pokemons.length < 20) {
-    mountGroups(container, [{ gridClass: 'results-grid', items: pokemons }], pokemonCardHtml);
+  const sinAgrupar = showFlat || pokemons.length < 20;
+  if (sinAgrupar) {
+    const grid = document.createElement('div');
+    grid.className = 'results-grid';
+    pokemons.forEach(p => grid.appendChild(makePokemonCard(p)));
+    container.appendChild(grid);
     return;
   }
+
+  const groupedGrid = document.createElement('div');
+  groupedGrid.className = 'results-grid';
+  container.appendChild(groupedGrid);
 
   // Agrupar por región
   const grupos = {};
@@ -541,38 +404,75 @@ function renderResults(pokemons, container = resultsDiv, showFlat = false) {
     grupos[r.nombre].items.push(p);
   });
 
-  mountGroups(container, Object.values(grupos).map(({ region, items }) => ({
-    gridClass: 'region-grid',
-    items,
-    headHtml: `
-      <div class="region-header" role="button" tabindex="0" aria-expanded="true" data-toggle>
-        <span class="region-stripe" style="--rc:${region.color};"></span>
-        <span class="region-name">${region.nombre}</span>
-        <span class="region-count">${items.length} reg.</span>
-        <span class="region-chevron" aria-hidden="true">▾</span>
-      </div>`
-  })), pokemonCardHtml);
+  Object.values(grupos).forEach(({ region, items }) => {
+    // Header de región
+    const header = document.createElement('div');
+    header.className = 'region-header';
+    header.style.gridColumn = '1/-1';
+    header.dataset.region = region.nombre;
+    header.dataset.open = 'true';
+    header.setAttribute('role', 'button');
+    header.tabIndex = 0;
+    header.innerHTML = `
+      <span class="region-stripe" style="--rc:${region.color};"></span>
+      <span class="region-name">${region.nombre}</span>
+      <span class="region-line" aria-hidden="true"></span>
+      <span class="region-count">${items.length} reg.</span>
+      <span class="region-chevron" aria-hidden="true">▾</span>
+    `;
+    header.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); header.click(); }
+    });
+    header.addEventListener('click', () => {
+      const isOpen = header.dataset.open === 'true';
+      header.dataset.open = isOpen ? 'false' : 'true';
+      header.querySelector('.region-chevron').textContent = isOpen ? '▸' : '▾';
+      const grid = header.nextElementSibling;
+      grid.style.display = isOpen ? 'none' : 'grid';
+    });
+    groupedGrid.appendChild(header);
+
+    // Sub-grid de tarjetas
+    const subgrid = document.createElement('div');
+    subgrid.className = 'region-grid';
+    subgrid.style.gridColumn = '1/-1';
+    items.forEach(p => subgrid.appendChild(makePokemonCard(p)));
+    groupedGrid.appendChild(subgrid);
+  });
 }
 
-function pageHead(title, shown, total, unit, tools = '') {
+function pageHead(title, shown, total, unit) {
   const count = shown === total
     ? `<strong>${total}</strong> ${unit}`
     : `<strong>${shown}</strong> de ${total} ${unit}`;
-  return `<div class="page-head"><div><h2>${title}</h2><p class="page-count" aria-live="polite">${count}</p></div>${tools ? `<div class="page-tools">${tools}</div>` : ''}</div>`;
+  return `<div class="page-head"><div><h2>${title}</h2><p class="page-count" aria-live="polite">${count}</p></div></div>`;
 }
 
-// Un precio válido contiene al menos un dígito (evita mostrar "—" o "-" como precio)
-const hasPrice = v => v !== undefined && v !== null && /\d/.test(String(v));
+function renderObjects(objetos) {
+  resultsDiv.innerHTML = pageHead('Objetos', objetos.length, objetosData.length, 'objetos');
 
-function objectCardHtml(o) {
-  const compra = ob.compra(o), venta = ob.venta(o);
-  const d = ob.desc(o) || '';
-  const desc = d.length > 72 ? d.slice(0, 72) + '…' : d;
-  return `
-    <div class="shop-item" role="button" tabindex="0" data-item="o:${objetoIndex.get(o)}">
+  if (objetos.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'shop-empty';
+    empty.textContent = 'No se encontraron objetos con esa búsqueda.';
+    resultsDiv.appendChild(empty);
+    return;
+  }
+
+  // Un precio válido contiene al menos un dígito (evita mostrar "—" o "-" como precio)
+  const hasPrice = v => v !== undefined && v !== null && /\d/.test(String(v));
+
+  const appendObjectCard = (o, container) => {
+    const card = document.createElement('div');
+    card.className = 'shop-item';
+    card.tabIndex = 0;
+    card.setAttribute('role', 'button');
+    const compra = ob.compra(o), venta = ob.venta(o);
+    const desc = ob.desc(o) ? ob.desc(o).substring(0, 72) + '…' : '';
+    card.innerHTML = `
       <div class="shop-display">
         <span class="shop-item-num">#${ob.num(o)}</span>
-        <img src="${ob.sprite(o)}" alt="" loading="lazy" decoding="async">
+        <img src="${ob.sprite(o)}" alt="">
       </div>
       <div class="shop-label">
         <h3>${ob.nombre(o)}</h3>
@@ -584,76 +484,62 @@ function objectCardHtml(o) {
           <span class="shop-price-sell">${hasPrice(venta) ? `Venta<br><b>${venta}</b>` : 'Sin venta'}</span>
         </div>
       </div>
-    </div>`;
-}
+    `;
+    card.addEventListener('click', () => showObjectDetail(o));
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showObjectDetail(o); }
+    });
+    container.appendChild(card);
+  };
 
-function objectRowHtml(o) {
-  const compra = ob.compra(o), venta = ob.venta(o);
-  const d = ob.desc(o) || '';
-  return `
-    <div class="obj-row" role="button" tabindex="0" data-item="o:${objetoIndex.get(o)}">
-      <img class="obj-icon" src="${ob.sprite(o)}" alt="" width="32" height="32" loading="lazy" decoding="async">
-      <span class="obj-num">#${ob.num(o)}</span>
-      <span class="obj-name">${ob.nombre(o)}</span>
-      <span class="obj-desc" title="${attr(d)}">${d}</span>
-      <span class="obj-buy">${hasPrice(compra) ? `<i class="shop-coin" aria-hidden="true"></i>${compra}` : '<span class="obj-na">No se vende</span>'}</span>
-      <span class="obj-sell">${hasPrice(venta) ? venta : '<span class="obj-na">Sin venta</span>'}</span>
-    </div>`;
-}
-
-function renderObjects(objetos) {
-  const listMode = objectView === 'list';
-  const tools = `
-    <div class="view-toggle" role="group" aria-label="Vista de objetos">
-      <button type="button" data-view="list" class="${listMode ? 'active' : ''}" aria-pressed="${listMode}">Lista</button>
-      <button type="button" data-view="cards" class="${listMode ? '' : 'active'}" aria-pressed="${!listMode}">Tarjetas</button>
-    </div>`;
-  resultsDiv.innerHTML = pageHead('Objetos', objetos.length, objetosData.length, 'objetos', tools);
-
-  if (objetos.length === 0) {
-    const empty = document.createElement('p');
-    empty.className = 'shop-empty';
-    empty.textContent = 'No se encontraron objetos con esa búsqueda.';
-    resultsDiv.appendChild(empty);
-    return;
-  }
-  if (listMode) {
-    resultsDiv.insertAdjacentHTML('beforeend',
-      '<div class="obj-list-head" aria-hidden="true"><span></span><span>N.º</span><span>Objeto</span><span>Descripción</span><span>Compra</span><span>Venta</span></div>');
-  }
-
-  const itemHtml = listMode ? objectRowHtml : objectCardHtml;
-  const gridClass = listMode ? 'obj-list' : 'object-category-grid';
-  const holder = document.createElement('div');
-  holder.className = 'object-results';
-  resultsDiv.appendChild(holder);
-
-  // Con búsqueda activa se muestra una sola lista, sin categorías
-  if (searchInput.value.trim()) {
-    mountGroups(holder, [{ gridClass, items: objetos }], itemHtml);
+  const hasSearch = searchInput.value.trim();
+  if (hasSearch) {
+    const shelf = document.createElement('div');
+    shelf.className = 'object-category-grid';
+    shelf.style.gridColumn = '1/-1';
+    objetos.forEach(o => appendObjectCard(o, shelf));
+    resultsDiv.appendChild(shelf);
     return;
   }
 
-  const ordered = [...objetos].sort((a, b) => (parseInt(ob.num(a)) || 0) - (parseInt(ob.num(b)) || 0));
+  const orderedObjects = [...objetos].sort((a, b) => (parseInt(ob.num(a)) || 0) - (parseInt(ob.num(b)) || 0));
   const groups = CATEGORIAS_OBJETOS.map(category => ({
     category,
-    items: ordered.filter(o => {
+    items: orderedObjects.filter(o => {
       const number = parseInt(ob.num(o));
       return number >= category.inicio && number <= category.fin;
     })
-  })).filter(group => group.items.length).map(({ category, items }) => ({
-    gridClass,
-    items,
-    headHtml: `
-      <button type="button" class="object-category-header" aria-expanded="true" data-toggle>
-        <span class="object-category-marker" style="background:${category.color};"></span>
-        <span class="object-category-name">${category.nombre}</span>
-        <span class="object-category-range">#${category.inicio}–#${category.fin}</span>
-        <span class="object-category-count">${items.length} objetos</span>
-        <span class="object-category-chevron" aria-hidden="true">▾</span>
-      </button>`
-  }));
-  mountGroups(holder, groups, itemHtml);
+  })).filter(group => group.items.length);
+
+  groups.forEach(({ category, items }) => {
+    const header = document.createElement('button');
+    header.type = 'button';
+    header.className = 'object-category-header';
+    header.dataset.open = 'true';
+    header.style.gridColumn = '1/-1';
+    header.innerHTML = `
+      <span class="object-category-marker" style="background:${category.color};"></span>
+      <span class="object-category-name">${category.nombre}</span>
+      <span class="object-category-range">#${category.inicio}–#${category.fin}</span>
+      <span class="object-category-count">${items.length} objetos</span>
+      <span class="object-category-chevron" aria-hidden="true">▾</span>
+    `;
+    const grid = document.createElement('div');
+    grid.className = 'object-category-grid';
+    grid.style.gridColumn = '1/-1';
+    items.forEach(o => appendObjectCard(o, grid));
+    header.addEventListener('click', () => {
+      const isOpen = header.dataset.open === 'true';
+      header.dataset.open = isOpen ? 'false' : 'true';
+      header.setAttribute('aria-expanded', String(!isOpen));
+      header.querySelector('.object-category-chevron').textContent = isOpen ? '▸' : '▾';
+      // Igual que regiones de Pokémon: style.display (hidden se anula por display:grid del CSS)
+      grid.style.display = isOpen ? 'none' : 'grid';
+      grid.hidden = isOpen;
+    });
+    header.setAttribute('aria-expanded', 'true');
+    resultsDiv.append(header, grid);
+  });
 }
 
 // ---------- Base de datos de habilidades (módulos) ----------
@@ -665,41 +551,17 @@ function abilityInitial(name) {
 
 // Código de módulo estable según la posición en la base de datos (HAB-012)
 function abilityCode(h) {
-  return 'HAB-' + String((habilidadIndex.get(h) ?? habilidadesData.indexOf(h)) + 1).padStart(3, '0');
+  return 'HAB-' + String(habilidadesData.indexOf(h) + 1).padStart(3, '0');
 }
 
 // Cuántos Pokémon tienen cada habilidad (normal, secundaria u oculta)
 function getAbilityHolderCounts() {
-  if (abilityCountsCache) return abilityCountsCache;
   const counts = {};
   pokemonData.forEach(p => {
     new Set([pk.h1(p), pk.h2(p), pk.hoculta(p)].filter(Boolean).map(x => x.toLowerCase()))
       .forEach(name => { counts[name] = (counts[name] || 0) + 1; });
   });
-  abilityCountsCache = counts;
   return counts;
-}
-
-function abilityCardHtml(h, counts, maxCount) {
-  const name = hab.nombre(h);
-  const n = counts[String(name).toLowerCase()] || 0;
-  return `
-    <div class="codex-card" role="button" tabindex="0" data-item="h:${habilidadIndex.get(h)}">
-      <div class="codex-card-body">
-        <div class="codex-card-top">
-          <div class="codex-medal" aria-hidden="true"><span>${abilityInitial(name)}</span></div>
-          <div class="codex-card-id">
-            <h3>${name}</h3>
-            <span class="codex-code">${abilityCode(h)}</span>
-          </div>
-        </div>
-        <p class="codex-desc">${hab.desc(h) || '-'}</p>
-        <div class="codex-foot">
-          <div class="codex-foot-row"><span>Pokémon</span><strong>${String(n).padStart(2, '0')}</strong></div>
-          <div class="codex-meter" aria-hidden="true"><i style="width:${Math.round(n / maxCount * 100)}%"></i></div>
-        </div>
-      </div>
-    </div>`;
 }
 
 function renderHabilidades(habilidades) {
@@ -728,32 +590,65 @@ function renderHabilidades(habilidades) {
       renderHabilidades(habilidades);
     });
   });
-  resultsDiv.appendChild(section);
 
   if (visible.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'catalog-empty';
     empty.textContent = 'No se encontraron habilidades.';
     section.appendChild(empty);
+    resultsDiv.appendChild(section);
     return;
   }
 
   // Agrupar por inicial
-  const byLetter = {};
-  visible.forEach(h => { (byLetter[abilityInitial(hab.nombre(h))] ||= []).push(h); });
-  const groups = Object.keys(byLetter).sort().map(letter => ({
-    gridClass: 'codex-grid',
-    items: byLetter[letter],
-    headHtml: `
-      <div class="codex-group-head">
-        <span class="codex-group-letter" aria-hidden="true">${letter}</span>
-        <span class="codex-group-count">${String(byLetter[letter].length).padStart(2, '0')} registro${byLetter[letter].length === 1 ? '' : 's'}</span>
-      </div>`
-  }));
-  const body = document.createElement('div');
-  body.className = 'codex-results';
-  section.appendChild(body);
-  mountGroups(body, groups, h => abilityCardHtml(h, counts, maxCount));
+  const groups = {};
+  visible.forEach(h => { (groups[abilityInitial(hab.nombre(h))] ||= []).push(h); });
+
+  Object.keys(groups).sort().forEach(letter => {
+    const items = groups[letter];
+    const head = document.createElement('div');
+    head.className = 'codex-group-head';
+    head.innerHTML = `
+      <span class="codex-group-letter" aria-hidden="true">${letter}</span>
+      <span class="codex-group-line" aria-hidden="true"></span>
+      <span class="codex-group-count">${String(items.length).padStart(2, '0')} registro${items.length === 1 ? '' : 's'}</span>
+    `;
+    const grid = document.createElement('div');
+    grid.className = 'codex-grid';
+
+    items.forEach(h => {
+      const name = hab.nombre(h);
+      const n = counts[String(name).toLowerCase()] || 0;
+      const card = document.createElement('div');
+      card.className = 'codex-card';
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.innerHTML = `
+        <div class="codex-card-body">
+          <div class="codex-card-top">
+            <div class="codex-medal" aria-hidden="true"><span>${abilityInitial(name)}</span></div>
+            <div class="codex-card-id">
+              <h3>${name}</h3>
+              <span class="codex-code">${abilityCode(h)}</span>
+            </div>
+          </div>
+          <p class="codex-desc">${hab.desc(h) || '-'}</p>
+          <div class="codex-foot">
+            <div class="codex-foot-row"><span>Pokémon</span><strong>${String(n).padStart(2, '0')}</strong></div>
+            <div class="codex-meter" aria-hidden="true"><i style="width:${Math.round(n / maxCount * 100)}%"></i></div>
+          </div>
+        </div>
+      `;
+      card.addEventListener('click', () => showHabilidadDetail(h));
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showHabilidadDetail(h); }
+      });
+      grid.appendChild(card);
+    });
+    section.append(head, grid);
+  });
+
+  resultsDiv.appendChild(section);
 }
 
 function showHabilidadDetail(h) {
@@ -789,7 +684,7 @@ function showHabilidadDetail(h) {
           <div class="codex-holder" style="--rc:${roleLabel[role].color}" tabindex="0" role="button"
             onclick="closeModal(); setTimeout(()=>{ const found = pokemonData.find(x=>x.Mayus==='${p.Mayus}'); if(found) showPokemonDetail(found); }, 200);"
             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-            <div class="codex-holder-sprite"><img src="${pk.sprite(p)}" alt="" loading="lazy" decoding="async"></div>
+            <div class="codex-holder-sprite"><img src="${pk.sprite(p)}" alt=""></div>
             <span class="codex-holder-name">${pk.nombre(p)}</span>
             <span class="codex-chip">${roleLabel[role].txt}</span>
           </div>`).join('')}
@@ -830,7 +725,6 @@ function showHabilidadDetail(h) {
 }
 
 function goToTab(tabName) {
-  clearTimeout(searchTimer);
   currentTab = tabName;
   setNavVisibility(tabName);
   searchInput.value = '';
@@ -975,7 +869,7 @@ function showPokemonDetail(p) {
           <div class="dex-form-list">
             ${family.map(f => `
               <button type="button" class="dex-form${f === p ? ' is-current' : ''}" ${f === p ? 'aria-current="true"' : ''} onclick="openPokemon('${jsArg(f.Mayus)}')">
-                <img src="${pk.sprite(f)}" alt="" loading="lazy" decoding="async">${pk.nombre(f)}
+                <img src="${pk.sprite(f)}" alt="">${pk.nombre(f)}
               </button>`).join('')}
           </div>
         </section>` : '';
@@ -1076,7 +970,7 @@ function showObjectDetail(o) {
             <div class="holder" tabindex="0" role="button"
               onclick="closeModal(); setTimeout(()=>{ const found = pokemonData.find(x=>x.Mayus==='${p.Mayus}'); if(found) showPokemonDetail(found); }, 200);"
               onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
-              <div class="holder-display"><img src="${pk.sprite(p)}" alt="" loading="lazy" decoding="async"></div>
+              <div class="holder-display"><img src="${pk.sprite(p)}" alt=""></div>
               <div class="holder-label">
                 <span class="holder-name">${pk.nombre(p)}</span>
                 <span class="holder-chip ${sl.cls}">${sl.txt}</span>
