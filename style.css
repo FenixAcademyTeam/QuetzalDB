@@ -572,3 +572,44 @@ body::before { display:none; }
     color-mix(in srgb,var(--sc,var(--accent)) 80%,#17261f); }
 .dex-stat.is-total { border-top-color:var(--line-strong); }
 .dex-stat.is-total .dex-stat-name,.dex-stat.is-total strong { color:var(--crimson); }
+
+/* ================== JADE, GRECA Y PLUMAJE ================== */
+:root {
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+  --greca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16'%3E%3Cpath d='M0 15H6V11H10V7H14V3H26V11H20V7H18V15H32' fill='none' stroke='%23d9a62e' stroke-width='2'/%3E%3C/svg%3E");
+  --plume:linear-gradient(115deg,#0d5c46,#1fa37a 30%,#2bb5b0 52%,#2474a6 74%,#0d5c46);
+  --gold:linear-gradient(145deg,#f6dc8a,#a8741c 35%,#e9c25c 65%,#7d5512);
+  --step:polygon(0 14px,7px 14px,7px 7px,14px 7px,14px 0,calc(100% - 14px) 0,calc(100% - 14px) 7px,calc(100% - 7px) 7px,calc(100% - 7px) 14px,100% 14px,100% calc(100% - 14px),calc(100% - 7px) calc(100% - 14px),calc(100% - 7px) calc(100% - 7px),calc(100% - 14px) calc(100% - 7px),calc(100% - 14px) 100%,14px 100%,14px calc(100% - 7px),7px calc(100% - 7px),7px calc(100% - 14px),0 calc(100% - 14px));
+}
+body { background:var(--grain), radial-gradient(ellipse at 15% 0,#1d6b52,transparent 55%), radial-gradient(ellipse at 90% 25%,#14506a,transparent 50%), #091c17; background-attachment:fixed; }
+.topbar { background:var(--grain),#0a211b; }
+.topbar::after { height:16px; bottom:-16px; background:var(--greca) repeat-x,#0a211b; }
+.main-body { padding-top:44px; }
+.page-head h2,.home-hero h1 { font-size:clamp(2.2rem,5vw,3.4rem); background:linear-gradient(180deg,#fff3c4,#d9a62e); -webkit-background-clip:text; background-clip:text; color:transparent; }
+
+/* Contenedores: piedra escalonada con filo de oro */
+.pokemon-card,.shop-item,.codex-card,.portal,.panel {
+  position:relative; isolation:isolate; border:0; border-radius:0; clip-path:var(--step);
+  background:var(--gold); filter:none; }
+.pokemon-card::before,.shop-item::before,.codex-card::before,.portal::before,.panel::before {
+  content:''; display:block; position:absolute; inset:2px; z-index:-1; border:0; border-radius:0;
+  width:auto !important; height:auto !important; clip-path:var(--step);
+  background:var(--grain), radial-gradient(ellipse at 50% 0,color-mix(in srgb,var(--accent) 38%,transparent),transparent 70%), #10342a; }
+.pokemon-card:hover,.shop-item:hover,.codex-card:hover,.portal:hover { background:var(--plume); }
+.pokemon-card:focus-visible,.shop-item:focus-visible,.codex-card:focus-visible,.portal:focus-visible { background:#fff; }
+.pokemon-card { padding:18px 14px 18px; }
+.card-stage { height:116px; background:radial-gradient(circle,#f3e8cb 0 37%,#d9a62e 38% 40%,transparent 41% 45%,rgba(217,166,46,.55) 46% 47%,transparent 48%); }
+.pokemon-card h3 { width:100%; padding:4px 0; background:var(--plume); text-shadow:0 1px 3px #000; }
+.shop-item,.codex-card { padding:18px; }
+.shop-display,.codex-medal { background:var(--gold); border:0; color:#17261f; clip-path:var(--step); }
+.shop-display img { filter:drop-shadow(0 3px 2px rgba(0,0,0,.5)); }
+.codex-medal { width:48px; height:48px; }
+
+/* Fichas: estela con cabecera de plumaje y cuerpo de amate */
+.modal-content { border:3px solid #c2922f; border-radius:0; background:var(--grain),var(--paper); box-shadow:0 0 0 7px #0a211b,0 0 0 9px #c2922f; }
+.sheet-head { position:relative; border-top:0; padding-bottom:32px; background:var(--grain),var(--plume); }
+.sheet-head::after { content:''; position:absolute; left:0; right:0; bottom:0; height:16px; background:var(--greca) repeat-x,#0a211b; }
+.modal-content .sheet-head h2,.sheet-head .sheet-kicker { color:#fff; text-shadow:0 2px 4px rgba(0,0,0,.6); }
+.dex-sheet .dex-panel,.sheet-note,.sheet-prices,.codex-desc-panel,.codex-role,.sheet-display,.holder,.codex-holder {
+  background:var(--grain),var(--paper-2); border:1px solid #a8741c; border-radius:0; box-shadow:inset 0 0 0 3px var(--paper-2),inset 0 0 0 4px rgba(168,116,28,.6),0 3px 8px rgba(60,40,5,.22); }
+.dex-stage { border:6px double #a8741c; background:var(--grain),radial-gradient(circle,#fff6da 0 30%,color-mix(in srgb,var(--dex-accent,#1fa37a) 55%,var(--paper)) 31% 58%,#10342a 59%); }
