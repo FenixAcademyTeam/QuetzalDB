@@ -277,6 +277,8 @@ function getRegion(numStr) {
 function makePokemonCard(p) {
   const card = document.createElement('div');
   card.className = 'card pokemon-card';
+  card.style.setProperty('--t1', typeColors[pk.tipo1(p)] || '#5f8aa0');
+  card.style.setProperty('--t2', typeColors[pk.tipo2(p)] || typeColors[pk.tipo1(p)] || '#5f8aa0');
   card.tabIndex = 0;
   card.setAttribute('role', 'button');
   const type1 = pk.tipo1(p), type2 = pk.tipo2(p);
