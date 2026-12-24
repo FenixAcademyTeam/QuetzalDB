@@ -14,6 +14,7 @@ Base de datos comunitaria para consultar información documentada de **Pokémon 
 
 ### Objetos
 - Catálogo por categorías (objetos, medicinas, Poké Balls, bayas, Megapiedras, cristales Z, etc.) con descripción, precio de compra y de venta.
+- Dos vistas: lista compacta (por defecto) o tarjetas. El navegador recuerda la que elijas.
 - Cada ficha lista los Pokémon que pueden portar el objeto y su rareza cuando está registrada.
 
 ### Habilidades
@@ -21,7 +22,7 @@ Base de datos comunitaria para consultar información documentada de **Pokémon 
 - Cada ficha muestra la descripción y los Pokémon que la poseen, separados por tipo de habilidad (normal, secundaria u oculta).
 
 ### Para todo el sitio
-- Buscador global: encuentra Pokémon por nombre o número, además de objetos y habilidades. Al buscar, las formas alternativas también aparecen en los resultados.
+- Buscador global: encuentra Pokémon por nombre o número, además de objetos y habilidades, sin distinguir mayúsculas ni tildes. Al buscar, las formas alternativas también aparecen en los resultados.
 - Navegación cruzada: desde un Pokémon se abre la ficha de sus habilidades y objetos, y desde ellos se vuelve a los Pokémon.
 - Diseño unificado con un color de acento por sección: verde en Pokémon, dorado en Objetos y violeta en Habilidades.
 - Diseño adaptable a móvil, foco visible con teclado, cierre de fichas con `Esc` y respeto de la preferencia de movimiento reducido.
@@ -50,6 +51,23 @@ python -m http.server 8000
 ```
 
 Después abre <http://localhost:8000>. Si la información no cambia tras editar un JSON, recarga sin caché (`Ctrl + F5`).
+
+## Rendimiento
+
+Las listas no se dibujan completas de golpe. Se pinta un primer bloque (`CHUNK`, 60 elementos, en `script.js`) y el siguiente se añade cuando el final de la lista se acerca a la pantalla. Así el tiempo de carga depende de lo que se ve y no del tamaño de los datos, lo que permite crecer hasta las 1025 entradas de Pokémon y más.
+
+Además:
+
+- Las imágenes se piden solo cuando están por aparecer (`loading="lazy"`), y un sprite que falla se sustituye por un marcador.
+- El texto de búsqueda de cada registro se prepara una vez al cargar los datos, y el buscador espera 150 ms tras la última tecla.
+- Hay un único listener de clic por sección, no uno por tarjeta.
+- El navegador omite el trabajo de las tarjetas que están fuera de pantalla (`content-visibility`).
+
+Limitaciones a tener en cuenta:
+
+- `Ctrl + F` del navegador solo encuentra lo que ya se dibujó. Para buscar en todo el catálogo se usa el buscador del sitio.
+- Los sprites se descargan de `raw.githubusercontent.com`, que los entrega con caché corta. Si el sitio crece mucho, conviene servirlos desde el propio dominio con caché larga.
+- Los JSON se descargan completos al abrir el sitio. Si `Pokemon.json` pasa de unos pocos MB, habrá que activar compresión en el hosting o dividir los datos.
 
 ## Datos
 
