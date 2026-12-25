@@ -672,3 +672,28 @@ body, .tab-count, .card-total strong { font-variant-numeric:tabular-nums; }
 .shop-sheet .holder:has(.is-rare) .holder-display { border-color:var(--c-item); box-shadow:0 0 18px color-mix(in srgb,var(--c-item) 40%,transparent); }
 .shop-sheet .holder-display img { width:76px; height:76px; object-fit:contain; }
 .shop-sheet .holder-label { display:flex; flex-direction:column; align-items:center; gap:4px; margin-top:6px; }
+
+/* ================== TRANSFORMACIONES ================== */
+.fx-layer { position:absolute; inset:0; pointer-events:none; z-index:2; }
+.fx-layer i { position:absolute; opacity:0; }
+.fx-replay { position:absolute; z-index:3; right:14px; top:14px; margin-right:44px; padding:6px 14px; border-radius:99px; border:1px solid rgba(255,255,255,.45); background:rgba(0,0,0,.35); color:#fff; font:600 .8rem var(--font-tech); cursor:pointer; }
+.fx-orb { right:calc(28px + min(22%,130px) - 100px); top:calc(50% - 100px); width:200px; height:200px; border-radius:50%;
+  background:repeating-conic-gradient(#ff5fa2 0 12deg,transparent 12deg 30deg,#4cc9f0 30deg 42deg,transparent 42deg 60deg,#ffe066 60deg 72deg,transparent 72deg 90deg);
+  -webkit-mask:radial-gradient(#000 20%,transparent 30% 45%,#000 52% 68%,transparent 71%); mask:radial-gradient(#000 20%,transparent 30% 45%,#000 52% 68%,transparent 71%); }
+.fx-flash { inset:0; background:#fff; }
+.fx-cloud { left:0; right:0; top:0; height:45%; background:radial-gradient(ellipse at 20% 0,#e0245e,transparent 65%),radial-gradient(ellipse at 55% 10%,#8d1146,transparent 60%),radial-gradient(ellipse at 85% 0,#ff3d77,transparent 65%); }
+
+.fx-mega .fx-orb { animation:fx-orb 1.7s ease-in both; }
+.fx-mega .fx-flash { animation:fx-flash 1.7s linear both; }
+.fx-mega .dex-hero-sprite { animation:fx-mega 1.7s ease both; }
+@keyframes fx-orb { 0%{opacity:0;transform:scale(1.8) rotate(0)} 25%{opacity:1} 58%{opacity:1;transform:scale(.8) rotate(360deg)} 72%,100%{opacity:0;transform:scale(2.4) rotate(460deg)} }
+@keyframes fx-flash { 0%,52%{opacity:0} 60%{opacity:.85} 80%,100%{opacity:0} }
+@keyframes fx-mega { 0%{filter:none} 35%,60%{filter:brightness(0) invert(1);transform:scale(.9)} 78%{filter:brightness(1.6);transform:scale(1.18)} 100%{filter:none;transform:none} }
+
+.dex-hero.fx-giga { animation:fx-shake .5s linear 1.2s 2; }
+.fx-giga .fx-cloud { animation:fx-cloud 2.4s ease both; }
+.fx-giga .dex-hero-sprite { transform-origin:bottom center; animation:fx-giga 2.4s cubic-bezier(.3,.1,.3,1) both; }
+@keyframes fx-cloud { 0%{opacity:0;transform:translateY(-100%)} 30%,80%{opacity:.9;transform:none} 100%{opacity:0} }
+@keyframes fx-giga { 0%{filter:none} 25%{filter:brightness(.55) sepia(1) saturate(8) hue-rotate(-45deg);transform:scale(.55)} 60%{filter:brightness(.55) sepia(1) saturate(8) hue-rotate(-45deg);transform:scale(1.1)} 78%{transform:scale(1.4)} 100%{filter:none;transform:none} }
+@keyframes fx-shake { 0%,100%{translate:0} 25%{translate:-5px 2px} 75%{translate:5px -2px} }
+@media (max-width:560px) { .fx-orb { right:calc(50% - 100px); top:20px; } }

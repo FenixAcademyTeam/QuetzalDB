@@ -924,6 +924,7 @@ function showPokemonDetail(p) {
 
   modalBody.innerHTML = html;
   openModal();
+  setupTransform(p);
 }
 
 
@@ -1020,4 +1021,46 @@ function openObjeto(nombre) {
 function openPokemon(mayus) {
   const p = pokemonData.find(x => x.Mayus === mayus);
   if (p) showPokemonDetail(p);
+}
+
+// Animaciones de Megaevolución y Gigamax
+function setupTransform(p) {
+  const tipoDe = f => /\bmega\b/i.test(pk.nombre(f)) ? 'mega' : /gigamax/i.test(pk.nombre(f)) ? 'giga' : '';
+  const tipo = tipoDe(p);
+  const base = tipo && getFormFamily(p).find(f => !tipoDe(f));
+  if (!base || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const hero = modalBody.querySelector('.dex-hero');
+  const sprite = hero.querySelector('.dex-hero-sprite');
+  const fx = document.createElement('div');
+  fx.className = 'fx-layer';
+  fx.setAttribute('aria-hidden', 'true');
+  fx.innerHTML = '<i class="fx-orb"></i><i class="fx-flash"></i><i class="fx-cloud"></i>';
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  boton.className = 'fx-replay';
+  boton.textContent = 'Ver transformación';
+  hero.append(fx, boton);
+
+  let timers = [];
+  const terminar = () => {
+    timers.forEach(clearTimeout);
+    hero.classList.remove('fx-mega', 'fx-giga', 'fx-done');
+    sprite.src = pk.sprite(p);
+  };
+  const reproducir = () => {
+    terminar();
+    modalBody.closest('.modal-content').scrollTop = 0;
+    sprite.src = pk.sprite(base);
+    void hero.offsetWidth; // reinicia las animaciones
+    hero.classList.add('fx-' + tipo);
+    const total = tipo === 'mega' ? 1700 : 2400;
+    timers = [
+      setTimeout(() => { sprite.src = pk.sprite(p); hero.classList.add('fx-done'); }, total * 0.6),
+      setTimeout(terminar, total)
+    ];
+  };
+  boton.addEventListener('click', e => { e.stopPropagation(); reproducir(); });
+  hero.addEventListener('click', terminar); // clic para saltar
+  reproducir();
 }
