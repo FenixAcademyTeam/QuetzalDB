@@ -15,6 +15,7 @@ const infoExtra = {
     { rol: "Equipo de la Database", nombre: "Fenix Academy Team", link: "#" }
   ],
   changelog: [
+    { version: "v2.4", fecha: "25 de Diciembre, 2026", cambios: ["La ficha de Pokémon admite la estructura nueva del JSON: áreas de encuentro por región, con una pestaña por cada región que tenga mapa.", "Nueva línea evolutiva en la ficha (campos Base, Evo1 y Evo2), con enlace a cada etapa.", "Los campos AREA y AREA2 del formato anterior se siguen leyendo."] },
     { version: "v2.3", fecha: "25 de Diciembre, 2026", cambios: ["Nuevo diseño digital y moderno, con nuevas tipografías y colores.", "Las tarjetas de Pokémon se tiñen según sus tipos, con formas propias y sin la barra ni el total de estadísticas.", "Objetos, habilidades y portada estrenan formas exclusivas.", "Nueva ficha de Pokémon: portada con sus colores y estadísticas base en un hexágono.", "Nueva ficha de objetos tipo vitrina, con precios como boletos y portadores en ranuras.", "Animaciones al consultar las formas Mega y Gigamax, con opción de repetirlas o saltarlas.", "Fondo con auroras de color según la sección y una trama de puntos difuminada."] },
     { version: "v2.2", fecha: "29 de Noviembre, 2026", cambios: ["Las formas Mega, Gigamax y regionales ya no aparecen en el catálogo principal: se consultan desde la ficha de su forma base.", "Las tarjetas indican cuántas formas tiene cada Pokémon y la búsqueda sigue encontrando todas."] },
     { version: "v2.1", fecha: "28 de Noviembre, 2026", cambios: ["Nuevo diseño unificado: navegación superior y estilo común en Pokémon, Objetos y Habilidades.", "Fichas de detalle con la misma estructura y un color de acento por sección.", "Se retiró el menú lateral; las regiones se filtran desde la propia Pokédex."] },
@@ -808,6 +809,123 @@ function renderCreditsAndChangelog() {
   `;
 }
 
+// ---------- Áreas por región y líneas evolutivas (estructura nueva de Pokemon.json) ----------
+// Cada región con mapa es una clave del Pokémon cuyo valor es la imagen (o una lista de imágenes):
+//   "Hoenn": "https://.../Areas/0001.png"
+// Las regiones de REGIONES se reconocen siempre. Una región nueva se detecta sola si su valor apunta
+// a una imagen dentro de /Areas/. AREA y AREA2 (formato anterior) se siguen leyendo.
+const AREA_CAMPOS_ANTIGUOS = new Set(['AREA', 'AREA2']);
+
+function getAreaRegions(p) {
+  const toList = v => (Array.isArray(v) ? v : [v]).filter(u => typeof u === 'string' && u.trim());
+  const conocidas = REGIONES.filter(r => r.inicio > 0);
+  const regiones = [];
+  conocidas.forEach(r => {
+    const images = toList(p[r.nombre]);
+    if (images.length) regiones.push({ label: r.nombre, color: r.color, images });
+  });
+  const reservadas = new Set(conocidas.map(r => r.nombre));
+  Object.keys(p).forEach(key => {
+    if (reservadas.has(key) || AREA_CAMPOS_ANTIGUOS.has(key)) return;
+    const images = toList(p[key]).filter(u => /\/Areas\//i.test(u));
+    if (images.length) regiones.push({ label: key, color: '#8a94a6', images });
+  });
+  const antiguas = toList(pk.area(p)).concat(toList(pk.area2(p)));
+  return { regiones, antiguas };
+}
+
+function areaPanelHtml(p) {
+  const { regiones, antiguas } = getAreaRegions(p);
+  const tabs = regiones.slice();
+  if (antiguas.length) {
+    tabs.unshift({ label: regiones.length ? 'General' : '', color: '#8a94a6', images: antiguas });
+  }
+  if (!tabs.length) return '';
+
+  const panes = tabs.map((t, i) => `
+      <div class="dex-area-pane"${i ? ' hidden' : ''}>
+        <div class="dex-area-grid">
+          ${t.images.map((u, n) => `<img src="${u}" alt="Mapa del área de encuentro${t.label ? ` en ${t.label}` : ''}${t.images.length > 1 ? ` (${n + 1})` : ''}" loading="lazy" decoding="async" onerror="this.style.display='none'">`).join('')}
+        </div>
+      </div>`).join('');
+
+  let controles = '';
+  if (tabs.length > 1) {
+    controles = `<div class="dex-area-tabs" role="tablist" aria-label="Región">
+        ${tabs.map((t, i) => `<button type="button" role="tab" class="dex-area-tab${i ? '' : ' is-active'}" aria-selected="${i === 0}" style="--rc:${t.color}" onclick="selectArea(this, ${i})">${t.label}</button>`).join('')}
+      </div>`;
+  } else if (tabs[0].label) {
+    controles = `<span class="dex-area-region" style="--rc:${tabs[0].color}">${tabs[0].label}</span>`;
+  }
+
+  return `
+        <section class="dex-panel dex-area">
+          <div class="dex-area-head">
+            <h3 class="dex-panel-title">Áreas de encuentro</h3>
+            ${controles}
+          </div>${panes}
+        </section>`;
+}
+
+function selectArea(btn, index) {
+  const panel = btn.closest('.dex-area');
+  panel.querySelectorAll('.dex-area-tab').forEach((b, i) => {
+    b.classList.toggle('is-active', i === index);
+    b.setAttribute('aria-selected', String(i === index));
+  });
+  panel.querySelectorAll('.dex-area-pane').forEach((pane, i) => { pane.hidden = i !== index; });
+}
+
+// "Ivysaur al nivel 16" -> { entry: <Ivysaur>, name: 'Ivysaur', cond: 'al nivel 16' }
+// Se busca la entrada cuyo nombre abre el texto (la más larga gana: "Mr. Mime Galar" antes que "Mr. Mime").
+function parseEvoStage(text) {
+  const raw = String(text || '').trim();
+  if (!raw) return null;
+  const low = raw.toLowerCase();
+  let entry = null;
+  pokemonData.forEach(q => {
+    const n = String(pk.nombre(q) || '').toLowerCase();
+    if (!n || !low.startsWith(n)) return;
+    if (low.length > n.length && low[n.length] !== ' ') return;
+    if (!entry || n.length > String(pk.nombre(entry)).length) entry = q;
+  });
+  if (!entry) return { entry: null, name: raw, cond: '' };
+  const name = pk.nombre(entry);
+  return { entry, name, cond: raw.slice(name.length).trim() };
+}
+
+// Base -> Evo1 -> Evo2. Una etapa con varias opciones (Eevee) se separa con ";" o "|".
+function getEvolutionLine(p) {
+  const etapa = t => String(t || '').split(/\s*[;|\n]\s*/).map(parseEvoStage).filter(Boolean);
+  const etapas = [etapa(p.Base), etapa(p.Evo1), etapa(p.Evo2)].filter(e => e.length);
+  return etapas.length > 1 ? etapas : [];
+}
+
+function evolutionPanelHtml(p, jsArg) {
+  const etapas = getEvolutionLine(p);
+  if (!etapas.length) return '';
+  const nodo = s => {
+    const actual = s.entry === p;
+    const inner = `${s.entry ? `<img src="${pk.sprite(s.entry)}" alt="" loading="lazy" decoding="async">` : ''}<span>${s.name}</span>`;
+    return s.entry
+      ? `<button type="button" class="evo-node${actual ? ' is-current' : ''}"${actual ? ' aria-current="true"' : ''} onclick="openPokemon('${jsArg(s.entry.Mayus)}')">${inner}</button>`
+      : `<span class="evo-node is-plain">${inner}</span>`;
+  };
+  return `
+        <section class="dex-panel dex-evo">
+          <h3 class="dex-panel-title">Línea evolutiva</h3>
+          <ol class="evo-line">
+            ${etapas.map((etapa, i) => `
+            <li class="evo-stage">
+              ${i ? '<span class="evo-arrow" aria-hidden="true">→</span>' : ''}
+              <div class="evo-options">
+                ${etapa.map(s => `<div class="evo-option">${i && s.cond ? `<span class="evo-cond">${s.cond}</span>` : ''}${nodo(s)}</div>`).join('')}
+              </div>
+            </li>`).join('')}
+          </ol>
+        </section>`;
+}
+
 function showPokemonDetail(p) {
   const stats = [
     {name: "PS",            value: pk.ps(p),  color: "#ff5959"},
@@ -910,14 +1028,8 @@ function showPokemonDetail(p) {
             </dl>
           </section>
         </div>
-        ${pk.area(p) ? `
-        <section class="dex-panel dex-area">
-          <h3 class="dex-panel-title">Área de encuentro</h3>
-          <div class="dex-area-grid">
-            <img src="${pk.area(p)}" alt="Área de encuentro" onerror="this.style.display='none'">
-            ${pk.area2(p) ? `<img src="${pk.area2(p)}" alt="Área de encuentro 2" onerror="this.style.display='none'">` : ''}
-          </div>
-        </section>` : ''}
+        ${evolutionPanelHtml(p, jsArg)}
+        ${areaPanelHtml(p)}
       </div>
     </div>
   `;

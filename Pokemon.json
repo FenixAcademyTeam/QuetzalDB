@@ -26,7 +26,10 @@
     },
     "ECLO": "Monstruo",
     "ECLO2": "Planta",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0001.png"
+    "Base": "Bulbasaur",
+    "Evo1": "Ivysaur al nivel 16",
+    "Evo2": "Venusaur al nivel 32",
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0001.png"
   },
   {
     "No": "0002",
@@ -160,7 +163,7 @@
     },
     "ECLO": "Monstruo",
     "ECLO2": "Dragon",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0004.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0004.png"
   },
   {
     "No": "0005",
@@ -316,7 +319,7 @@
     },
     "ECLO": "Monstruo",
     "ECLO2": "Agua 1",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0007.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0007.png"
   },
   {
     "No": "0008",
@@ -443,7 +446,7 @@
       "O": "Fuga"
     },
     "ECLO": "Bicho",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0010.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0010.png"
   },
   {
     "No": "0011",
@@ -6202,7 +6205,7 @@
     },
     "ECLO": "Monstruo",
     "ECLO2": "Planta",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0152.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0152.png"
   },
   {
     "No": "0153",
@@ -6304,7 +6307,7 @@
       "O": "Absorbe Fuego"
     },
     "ECLO": "Campo",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0155.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0155.png"
   },
   {
     "No": "0156",
@@ -6408,7 +6411,7 @@
     },
     "ECLO": "Monstruo",
     "ECLO2": "Agua 1",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0158.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0158.png"
   },
   {
     "No": "0159",
@@ -6511,7 +6514,7 @@
       "O": "Cacheo"
     },
     "ECLO": "Campo",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0161.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0161.png"
   },
   {
     "No": "0162",
@@ -6565,7 +6568,7 @@
       "O": "Cromolente"
     },
     "ECLO": "Volador",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0163.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0163.png"
   },
   {
     "No": "0164",
@@ -6620,7 +6623,7 @@
       "O": "Cobardia"
     },
     "ECLO": "Bicho",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0165.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0165.png"
   },
   {
     "No": "0166",
@@ -6675,7 +6678,7 @@
       "O": "Francotirador"
     },
     "ECLO": "Bicho",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0167.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0167.png"
   },
   {
     "No": "0168",
@@ -6757,8 +6760,8 @@
       "O": "Absorbe Agua"
     },
     "ECLO": "Agua 2",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0170.png",
-    "AREA2": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0170-1.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0170.png",
+    "Hoenn2": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0170-1.png"
   },
   {
     "No": "0171",
@@ -6787,7 +6790,7 @@
       "O": "Absorbe Agua"
     },
     "ECLO": "Agua 2",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0171.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0171.png"
   },
   {
     "No": "0172",
@@ -6814,7 +6817,7 @@
     "H": {
       "O": "Pararrayos"
     },
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0172.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0172.png"
   },
   {
     "No": "0173",
@@ -6841,7 +6844,7 @@
     "H": {
       "O": "Compiescolta"
     },
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0173.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0173.png"
   },
   {
     "No": "0174",
@@ -6868,7 +6871,7 @@
     "H": {
       "O": "Compiescolta"
     },
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0174.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0174.png"
   },
   {
     "No": "0175",
@@ -6894,7 +6897,7 @@
     "H": {
       "O": "Afortunado"
     },
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0175.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0175.png"
   },
   {
     "No": "0176",
@@ -6950,7 +6953,7 @@
       "O": "Espejo Magico"
     },
     "ECLO": "Volador",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0177.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0177.png"
   },
   {
     "No": "0178",
@@ -7005,7 +7008,7 @@
     },
     "ECLO": "Monstruo",
     "ECLO2": "Campo",
-    "AREA": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0179.png"
+    "Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0179.png"
   },
   {
     "No": "0180",

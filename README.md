@@ -9,7 +9,9 @@ Base de datos comunitaria para consultar información documentada de **Pokémon 
 ### Pokémon
 - Catálogo agrupado por región (Kanto a Paldea, más un grupo "Especial"), con tarjetas que muestran número, tipos y total de estadísticas.
 - Filtros por región y tipo, y orden por número, nombre o total de estadísticas.
-- Ficha estilo Pokédex: escáner con el sprite, tipos, altura y peso, entrada de la Pokédex, estadísticas base, captura, crecimiento, grupos huevo, habilidades, objetos equipados y área de encuentro cuando está documentada.
+- Ficha estilo Pokédex: sprite, tipos, altura y peso, entrada de la Pokédex, estadísticas base, captura, crecimiento, grupos huevo, habilidades y objetos equipados.
+- **Línea evolutiva** con enlace a cada etapa y la condición de cada evolución, cuando está documentada.
+- **Áreas de encuentro por región**: una pestaña por cada región que tenga mapa para ese Pokémon.
 - **Formas alternativas** (Mega, Gigamax y regionales): no ocupan lugar en el catálogo principal. Se consultan desde la ficha de su forma base, en el panel "Formas", y las tarjetas indican cuántas tiene cada Pokémon.
 
 ### Objetos
@@ -40,7 +42,7 @@ Base de datos comunitaria para consultar información documentada de **Pokémon 
 └── Icono.png         # Icono del sitio
 ```
 
-El sitio es HTML, CSS y JavaScript sin dependencias ni paso de compilación. Usa tipografías de Google Fonts (Nunito, Rajdhani y Share Tech Mono) y carga los sprites desde el repositorio [QuetzalSprites](https://github.com/FenixAcademyTeam/QuetzalSprites), por lo que necesita conexión a internet.
+El sitio es HTML, CSS y JavaScript sin dependencias ni paso de compilación. Usa tipografías de Google Fonts (Inter y Sora) y carga los sprites desde el repositorio [QuetzalSprites](https://github.com/FenixAcademyTeam/QuetzalSprites), por lo que necesita conexión a internet.
 
 ## Ejecutar en local
 
@@ -90,10 +92,39 @@ Los tres JSON son listas de objetos y se leen por **nombre de campo**, no por po
 | `Descripcion` | Entrada de la Pokédex. |
 | `%CAP`, `CREC` | Dificultad de captura y velocidad de crecimiento. |
 | `ECLO`, `ECLO2` | Grupos huevo. |
-| `AREA`, `AREA2` | URL de las imágenes del área de encuentro. Si no existen, el panel no se muestra. |
+| `Kanto`, `Johto`, `Hoenn`, `Sinnoh`, `Unova`, `Kalos`, `Alola`, `Galar`, `Paldea`... | Mapa del área de encuentro en esa región: una URL o una lista de URLs (ver "Áreas por región"). Cada región que aparezca genera una pestaña en la ficha. |
+| `Base`, `Evo1`, `Evo2` | Línea evolutiva: primera, segunda y tercera etapa (ver "Líneas evolutivas"). |
+| `AREA`, `AREA2` | Formato anterior de las áreas. Se siguen leyendo, pero conviene migrarlas a regiones. |
 | `MINI` | URL del minisprite. |
 
 **Formas alternativas.** Una entrada se considera forma de otro Pokémon cuando **comparte el mismo `No` y su nombre contiene el nombre de la forma base**: `Mega Charizard X`, `Charizard Gigamax` o `Meowth Galar` pertenecen a `Charizard` y `Meowth`. Para que la agrupación funcione, conserva esa convención de nombres y asegúrate de que la forma tenga el mismo `No` que su base.
+
+**Áreas por región.** Cada región con mapa es una clave del Pokémon cuyo valor es la imagen del área, o una lista si hay varias:
+
+```json
+"Hoenn": "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0001.png",
+"Kanto": [
+  "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0001.png",
+  "https://raw.githubusercontent.com/FenixAcademyTeam/QuetzalSprites/main/Areas/0001-1.png"
+]
+```
+
+- Las regiones de la lista `REGIONES` de `script.js` se reconocen siempre y se ordenan según esa lista. Escribe la clave exactamente como el nombre de la región.
+- Una región nueva se detecta sola si su valor es una imagen dentro de la carpeta `/Areas/`; aparece con el nombre de la clave. Para darle un color propio, añádela a `REGIONES`.
+- Si el Pokémon solo tiene `AREA` y `AREA2`, la ficha los muestra como antes, sin pestañas. Si tiene ambos formatos, los antiguos aparecen en una pestaña "General".
+- Un Pokémon sin ninguna de estas claves no muestra el panel.
+
+**Líneas evolutivas.** `Base`, `Evo1` y `Evo2` describen las etapas de la línea completa, y se repiten en cada Pokémon de la misma línea:
+
+```json
+"Base": "Bulbasaur",
+"Evo1": "Ivysaur al nivel 16",
+"Evo2": "Venusaur al nivel 32"
+```
+
+- El nombre debe ir primero y coincidir con el nombre de una entrada de `Pokemon.json` para que la etapa tenga enlace; lo que sigue se muestra como condición de la evolución.
+- Si una etapa tiene varias opciones (como Eevee), sepáralas con `;` o `|`: `"Evo1": "Vaporeon con Piedra Agua; Jolteon con Piedra Trueno"`.
+- La ficha resalta la etapa del Pokémon que estás viendo. Con una sola etapa, o sin ninguna, el panel no se muestra.
 
 ### `Objetos.json`
 
