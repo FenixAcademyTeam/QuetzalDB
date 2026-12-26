@@ -751,3 +751,26 @@ button.evo-node:hover { border-color: var(--dex-accent, var(--accent)); }
   .evo-stage { flex-direction: column; align-items: flex-start; }
   .evo-arrow { transform: rotate(90deg); padding: 0 0 0 20px; }
 }
+
+/* ================== LÍNEA EVOLUTIVA CON MINISPRITES ================== */
+.evo-line { justify-content:center; align-items:center; flex-wrap:wrap; gap:14px 6px; }
+.evo-stage,.evo-options { display:flex; }
+.evo-options { flex-direction:column; gap:14px; }
+.evo-option { display:flex; flex-direction:row; align-items:flex-start; gap:6px; }
+.evo-mon { display:flex; flex-direction:column; align-items:center; gap:8px; width:92px; text-align:center; }
+.evo-node,.evo-node.is-current,button.evo-node { display:grid; place-items:center; width:76px; height:76px; padding:0; border-radius:50%; border:2px solid var(--line-strong); background:var(--panel); }
+.evo-node img { width:64px; height:64px; }
+.evo-node.is-current { border-color:var(--dex-accent,var(--accent)); background:color-mix(in srgb,var(--dex-accent,var(--accent)) 26%,var(--panel)); box-shadow:0 0 18px color-mix(in srgb,var(--dex-accent,var(--accent)) 45%,transparent); }
+.evo-name { font-size:.82rem; font-weight:600; }
+.evo-arrow { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:6px; width:96px; height:46px; padding:0; transform:none; }
+.evo-arrow .evo-cond { display:flex; flex-direction:column; align-items:center; padding:0; line-height:1.2; text-align:center; color:var(--text); font-weight:600; }
+.evo-cond img { width:28px; height:28px; object-fit:contain; image-rendering:pixelated; }
+.evo-arrow i { position:relative; width:70%; height:2px; background:var(--dex-accent,var(--accent)); }
+.evo-arrow i::after { content:''; position:absolute; right:-1px; top:-4px; width:8px; height:8px; border:solid var(--dex-accent,var(--accent)); border-width:2px 2px 0 0; transform:rotate(45deg); }
+@media (max-width:750px) {
+  .evo-line { flex-direction:column; align-items:center; }
+  .evo-stage { align-items:center; }
+  .evo-option { flex-direction:column; align-items:center; }
+  .evo-arrow { flex-direction:row; justify-content:center; width:auto; height:56px; gap:12px; }
+  .evo-arrow i { width:40px; transform:rotate(90deg); order:-1; }
+}

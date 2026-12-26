@@ -904,12 +904,25 @@ function getEvolutionLine(p) {
 function evolutionPanelHtml(p, jsArg) {
   const etapas = getEvolutionLine(p);
   if (!etapas.length) return '';
+  // Si la condición menciona un objeto (piedra, etc.), se muestra su imagen
+  const icono = cond => {
+    const texto = cond.toLowerCase();
+    const obj = objetosData
+      .filter(o => o.Name && o.IMG && texto.includes(o.Name.toLowerCase()))
+      .sort((x, y) => y.Name.length - x.Name.length)[0];
+    return obj ? `<img src="${obj.IMG}" alt="" loading="lazy">` : '';
+  };
+  const flecha = cond => {
+    const texto = cond.replace(/^(al|con)\s+/i, '');
+    return `<span class="evo-arrow">${texto ? `<span class="evo-cond">${icono(cond)}${texto.charAt(0).toUpperCase() + texto.slice(1)}</span>` : ''}<i aria-hidden="true"></i></span>`;
+  };
   const nodo = s => {
     const actual = s.entry === p;
-    const inner = `${s.entry ? `<img src="${pk.sprite(s.entry)}" alt="" loading="lazy" decoding="async">` : ''}<span>${s.name}</span>`;
-    return s.entry
-      ? `<button type="button" class="evo-node${actual ? ' is-current' : ''}"${actual ? ' aria-current="true"' : ''} onclick="openPokemon('${jsArg(s.entry.Mayus)}')">${inner}</button>`
-      : `<span class="evo-node is-plain">${inner}</span>`;
+    const img = s.entry ? `<img src="${pk.mini(s.entry) || pk.sprite(s.entry)}" alt="" loading="lazy" decoding="async">` : '?';
+    const boton = s.entry
+      ? `<button type="button" class="evo-node${actual ? ' is-current' : ''}" aria-label="${s.name}"${actual ? ' aria-current="true"' : ''} onclick="openPokemon('${jsArg(s.entry.Mayus)}')">${img}</button>`
+      : `<span class="evo-node">${img}</span>`;
+    return `<div class="evo-mon">${boton}<span class="evo-name">${s.name}</span></div>`;
   };
   return `
         <section class="dex-panel dex-evo">
@@ -917,9 +930,8 @@ function evolutionPanelHtml(p, jsArg) {
           <ol class="evo-line">
             ${etapas.map((etapa, i) => `
             <li class="evo-stage">
-              ${i ? '<span class="evo-arrow" aria-hidden="true">→</span>' : ''}
               <div class="evo-options">
-                ${etapa.map(s => `<div class="evo-option">${i && s.cond ? `<span class="evo-cond">${s.cond}</span>` : ''}${nodo(s)}</div>`).join('')}
+                ${etapa.map(s => `<div class="evo-option">${i ? flecha(s.cond) : ''}${nodo(s)}</div>`).join('')}
               </div>
             </li>`).join('')}
           </ol>
