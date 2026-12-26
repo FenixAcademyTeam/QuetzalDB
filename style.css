@@ -697,3 +697,17 @@ body, .tab-count, .card-total strong { font-variant-numeric:tabular-nums; }
 @keyframes fx-giga { 0%{filter:none} 25%{filter:brightness(.55) sepia(1) saturate(8) hue-rotate(-45deg);transform:scale(.55)} 60%{filter:brightness(.55) sepia(1) saturate(8) hue-rotate(-45deg);transform:scale(1.1)} 78%{transform:scale(1.4)} 100%{filter:none;transform:none} }
 @keyframes fx-shake { 0%,100%{translate:0} 25%{translate:-5px 2px} 75%{translate:5px -2px} }
 @media (max-width:560px) { .fx-orb { right:calc(50% - 100px); top:20px; } }
+
+/* ================== FONDO: AURORAS Y RELIEVE ================== */
+html { background:var(--bg); }
+body { background:transparent; }
+body::before { content:''; display:block; position:fixed; inset:-15%; z-index:-2; pointer-events:none; opacity:1;
+  background:
+    radial-gradient(ellipse 38% 34% at 22% 24%,color-mix(in srgb,var(--accent) 24%,transparent),transparent 100%),
+    radial-gradient(ellipse 34% 40% at 82% 42%,rgba(76,201,240,.15),transparent 100%),
+    radial-gradient(ellipse 42% 32% at 48% 86%,color-mix(in srgb,var(--accent) 14%,rgba(142,155,255,.16)),transparent 100%);
+  animation:aurora 24s ease-in-out infinite alternate; }
+body::after { content:''; display:block; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.07;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='520' height='520' fill='none' stroke='white' stroke-width='1.2'%3E%3Cg transform='translate(160 150)'%3E%3Cpath id='a' d='M-130-20C-120-110-20-140 50-100S150 10 90 80-60 110-100 70-135 30-130-20Z'/%3E%3Cuse href='%23a' transform='scale(.76) rotate(8)'/%3E%3Cuse href='%23a' transform='scale(.52) rotate(18)'/%3E%3Cuse href='%23a' transform='scale(.28) rotate(30)'/%3E%3C/g%3E%3Cg transform='translate(380 385) rotate(155) scale(.85)'%3E%3Cpath id='b' d='M-130-20C-120-110-20-140 50-100S150 10 90 80-60 110-100 70-135 30-130-20Z'/%3E%3Cuse href='%23b' transform='scale(.7) rotate(-10)'/%3E%3Cuse href='%23b' transform='scale(.4) rotate(-22)'/%3E%3C/g%3E%3C/svg%3E"); }
+@keyframes aurora { from { transform:translate3d(-4%,-2%,0) scale(1); } to { transform:translate3d(5%,4%,0) scale(1.1); } }
+@media (prefers-reduced-motion:reduce) { body::before { animation:none; } }
